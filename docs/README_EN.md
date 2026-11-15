@@ -103,7 +103,7 @@ Core page features:
 ## Quick Start
 
 ### Requirements
-- **Node.js** 18+
+- **Node.js** 22.12+
 - **JDK** 17+ (21 recommended)
 - **Maven** 3.6+
 - **MySQL** 8.0+
