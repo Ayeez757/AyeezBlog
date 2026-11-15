@@ -30,13 +30,14 @@ public class AdminAuthController {
      * @param auth 登录参数（账号、密码）
      * @return 登录成功返回用户信息与 token，失败返回错误信息
      */
-    @RequestMapping("/login")
+    @PostMapping("/login")
     public Result login(@RequestBody Auth auth, HttpServletRequest request) {
         String username = auth == null ? null : auth.getUsername();
         if (username == null || username.isBlank()) {
             return Result.error(400, "账号密码错误");
         }
-        String loginKey = buildLoginGuardKey(username, resolveClientIp(request));
+        // Tomcat 只为可信代理解析转发头，登录限流统一使用解析后的地址。
+        String loginKey = request.getRemoteAddr();
         LoginAttemptGuard.LockStatus lockStatus = LoginAttemptGuard.getLockStatus(loginKey);
         if (lockStatus.locked()) {
             return Result.error(429, "登录失败次数过多，请 " + lockStatus.lockRemainingSeconds() + " 秒后再试");
@@ -70,28 +71,5 @@ public class AdminAuthController {
         }
         return Result.success("登出成功");
     }
-
-    private static String buildLoginGuardKey(String username, String clientIp) {
-        return username.trim().toLowerCase() + "|" + clientIp;
-    }
-
-    private static String resolveClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            String[] ips = xff.split(",");
-            if (ips.length > 0 && !ips[0].isBlank()) {
-                return ips[0].trim();
-            }
-        }
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-        String remoteAddr = request.getRemoteAddr();
-        return remoteAddr == null || remoteAddr.isBlank() ? "unknown" : remoteAddr;
-    }
-
-
-
 
 }

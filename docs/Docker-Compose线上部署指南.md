@@ -67,6 +67,8 @@ HM_DB_PASSWORD=请改成业务账号密码
 # JWT（请使用足够随机、长度足够的密钥）
 # 可用 openssl rand -hex 32 生成
 HM_JWT_SECRET_KEY=请替换为随机密钥
+# 填写实际 Nginx 容器地址对应的正则表达式
+HM_TRUSTED_PROXY_PATTERN='(?!)'
 
 # 可选：第三方能力（不用可留空）
 QINIU_ACCESS_KEY=
@@ -77,6 +79,8 @@ DEEPSEEK_API_KEY=
 VOLCENGINE_ACCESS_KEY=
 VOLCENGINE_SECRET_KEY=
 ```
+
+在 Nginx 的 API 代理位置用 `proxy_set_header X-Forwarded-For $remote_addr;` 覆盖客户端提供的转发头。将 `HM_TRUSTED_PROXY_PATTERN` 设为只匹配 Nginx 容器地址的正则表达式。GitHub Actions 部署时使用同名仓库变量。默认情况下，后端使用直连地址。
 
 ### 3.2 初始化外部网络与卷（首次执行）
 

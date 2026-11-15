@@ -53,7 +53,11 @@ MYSQL_ROOT_PASSWORD=your_strong_password
 HM_DB_USER=blog_user
 HM_DB_PASSWORD=your_app_password
 HM_JWT_SECRET_KEY=your_random_key_at_least_32_bytes
+# Match only the Nginx address on the backend network.
+HM_TRUSTED_PROXY_PATTERN='(?!)'
 ```
+
+In the API proxy location, set `proxy_set_header X-Forwarded-For $remote_addr;`. Set `HM_TRUSTED_PROXY_PATTERN` to match only the Nginx container address. With GitHub Actions, set the repository variable of the same name.
 
 Create external network and volumes on first deploy:
 

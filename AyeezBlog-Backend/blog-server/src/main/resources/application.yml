@@ -107,6 +107,11 @@ hm:
 # 服务器端口配置
 server:
   port: 8080
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      # 默认不信任转发头，部署时只配置直连后端的 Nginx 地址。
+      internal-proxies: "${HM_TRUSTED_PROXY_PATTERN:(?!)}"
 
 # AI：封面/简介在 INFO 输出 [AI-COVER] / [AI-SUMMARY]（需 blog.ai.*.verbose-* 为 true）；包级 DEBUG 保留其它调试行
 logging:
