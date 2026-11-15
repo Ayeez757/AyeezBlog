@@ -112,7 +112,7 @@
 </template>
 
 <script>
-import { fetchPosts } from '@/api';
+import { fetchAllPosts } from '@/api';
 import { loadTwikoo, getTwikooEnvId } from '@/utils/twikoo';
 
 const CommentNode = {
@@ -306,9 +306,7 @@ export default {
       this.partialErrors = [];
       this.loadedUrls = 0;
       try {
-        const resp = await fetchPosts(1, 9999, 'update_time', 'desc');
-        const rows = resp && resp.data && Array.isArray(resp.data.rows) ? resp.data.rows : [];
-        this._postsCache = rows;
+        this._postsCache = await fetchAllPosts();
 
         const urls = this.siteUrls;
         this.totalUrls = urls.length;

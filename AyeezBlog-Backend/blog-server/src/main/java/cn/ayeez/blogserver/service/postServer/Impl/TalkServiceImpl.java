@@ -35,10 +35,11 @@ public class TalkServiceImpl implements TalkService {
             queryParam.setKeyword(queryParam.getKeyword().trim());
         }
 
-        PageHelper.startPage(queryParam.getPage(), queryParam.getPageSize());
+        int pageSize = Math.min(queryParam.getPageSize(), 50);
+        PageHelper.startPage(queryParam.getPage(), pageSize);
         List<Talk> list = talkMapper.pages(queryParam);
         Page<Talk> p = (Page<Talk>) list;
-        return new PageResult<>(p.getTotal(), p.getResult());
+        return new PageResult<>(p.getTotal(), p.getResult(), pageSize);
     }
 
     @Override

@@ -72,20 +72,15 @@ public class PostServerImpl implements PostService {
         int runtimePageSize = runtimeConfig.getPostPageSize();
         boolean strictModeEnabled = runtimeConfig.isStrictModeEnabled();
 
-        int effectivePageSize;
-        if (strictModeEnabled) {
-            effectivePageSize = runtimePageSize;
-        } else if (requestedPageSize == null || requestedPageSize <= 0) {
-            effectivePageSize = runtimePageSize;
-        } else {
-            effectivePageSize = requestedPageSize;
-        }
+        int effectivePageSize = strictModeEnabled || requestedPageSize == null || requestedPageSize <= 0
+                ? runtimePageSize : Math.min(requestedPageSize, 50);
 
         log.info("文章分页大小决策：strictModeEnabled={}, requestedPageSize={}, runtimePageSize={}, effectivePageSize={}",
                 strictModeEnabled, requestedPageSize, runtimePageSize, effectivePageSize);
 
         // 开启分页
-        PageHelper.startPage(queryParam.getPage(), effectivePageSize);
+        int page = queryParam.getPage() == null ? 1 : Math.max(queryParam.getPage(), 1);
+        PageHelper.startPage(page, effectivePageSize);
 
         // 根据查询条件执行查询（这里简化处理，实际应该根据参数动态构建SQL）
         List<Post> postList = postMapper.pages(queryParam);

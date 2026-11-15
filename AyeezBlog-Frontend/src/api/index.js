@@ -54,6 +54,21 @@ export const fetchPosts = (
   return request('GET', `/api/post/list?${params.toString()}`);
 };
 
+// 归档和评论聚合按服务端实际页大小读取，兼容严格模式。
+export const fetchAllPosts = async () => {
+  const posts = [];
+  for (let page = 1; ; page++) {
+    const { data } = await fetchPosts(page, 50);
+    if (!Array.isArray(data?.rows) || !Number.isSafeInteger(data.total) || !Number.isInteger(data.pageSize) || data.pageSize < 1) {
+      throw new Error('文章分页响应格式错误');
+    }
+    posts.push(...data.rows);
+    if (!data.rows.length || page * data.pageSize >= data.total) {
+      return posts;
+    }
+  }
+};
+
 // 获取单篇文章的 API（调用后端接口）
 export const fetchPostById = (id) => {
   return request('GET', `/api/post/get?id=${id}`); // 调用后端接口
