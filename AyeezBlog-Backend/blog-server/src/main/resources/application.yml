@@ -70,15 +70,19 @@ spring:
   # =========================
   # DeepSeek（OpenAI 兼容 API）
   # =========================
-  # - spring.ai.openai.api-key 默认绑定 hm.deepseek.api-key（空则不请求模型）
-  # - 简介功能开关在 blog.ai.summary.enabled（默认引用 hm.deepseek.summary-enabled）
   ai:
+    # 简介只使用对话模型，其余 OpenAI 模型不参与启动。
+    model:
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
     openai:
-      # spring-ai 1.0.0 在启动时会校验 api-key 非空；默认给占位值，真实调用仍由 blog.ai.summary.enabled 控制
-      api-key: ${hm.deepseek.api-key:disabled}
+      api-key: ${hm.deepseek.api-key:}
       base-url: https://api.deepseek.com
       chat:
-        api-key: ${hm.deepseek.api-key:disabled}
         options:
           model: deepseek-chat
           temperature: 0.3

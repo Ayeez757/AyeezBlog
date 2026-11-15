@@ -24,9 +24,6 @@ services:
       # Keep dev for env var mapping (hm.db.*), add perf-local for load-test tuning.
       SPRING_PROFILES_ACTIVE: dev,perf-local
       RUNTIME_CONFIG_PATH: /app/config/runtime-config.yml
-      # Spring AI requires a non-empty API key at startup (even if you won't call AI endpoints).
-      # Set a placeholder to allow the app to boot for performance testing.
-      SPRING_AI_OPENAI_API_KEY: perf-local-placeholder
       HM_DB_HOST: mysql
       HM_DB_USER: root
       HM_DB_PASSWORD: change_me

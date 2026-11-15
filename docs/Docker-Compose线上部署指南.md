@@ -76,11 +76,14 @@ QINIU_SECRET_KEY=
 QINIU_BUCKET=
 QINIU_DOMAIN=
 DEEPSEEK_API_KEY=
+DEEPSEEK_SUMMARY_ENABLED=false
 VOLCENGINE_ACCESS_KEY=
 VOLCENGINE_SECRET_KEY=
 ```
 
 在 Nginx 的 API 代理位置用 `proxy_set_header X-Forwarded-For $remote_addr;` 覆盖客户端提供的转发头。将 `HM_TRUSTED_PROXY_PATTERN` 设为只匹配 Nginx 容器地址的正则表达式。GitHub Actions 部署时使用同名仓库变量。默认情况下，后端使用直连地址。
+
+启用 AI 简介时填写 `DEEPSEEK_API_KEY` 并设置 `DEEPSEEK_SUMMARY_ENABLED=true`。GitHub Actions 分别读取同名 Secret 和仓库变量。
 
 ### 3.2 初始化外部网络与卷（首次执行）
 
