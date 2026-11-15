@@ -17,8 +17,9 @@ import cn.ayeez.blogserver.service.ai.ArticleSummaryAiService;
 import cn.ayeez.blogserver.service.postServer.PostService;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,25 +27,15 @@ import java.util.List;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class PostServerImpl implements PostService {
 
-    @Autowired
-    private PostMapper postMapper;
-
-    @Autowired
-    private BlogCategoryMapper blogCategoryMapper;
-
-    @Autowired
-    private BlogTagMapper blogTagMapper;
-
-    @Autowired
-    private BlogPostTagMapper blogPostTagMapper;
-
-    @Autowired
-    private ArticleSummaryAiService articleSummaryAiService;
-
-    @Autowired
-    private RuntimeConfigManager runtimeConfigManager;
+    private final PostMapper postMapper;
+    private final BlogCategoryMapper blogCategoryMapper;
+    private final BlogTagMapper blogTagMapper;
+    private final BlogPostTagMapper blogPostTagMapper;
+    private final ArticleSummaryAiService articleSummaryAiService;
+    private final RuntimeConfigManager runtimeConfigManager;
 
     /**
      * 获取文章列表（详细）
@@ -112,32 +103,42 @@ public class PostServerImpl implements PostService {
     @Override
     @Transactional
     public void add(PostBody postBody) {
-        log.info("添加文章前查询id(abbrlink)是否存在，参数：{}",postBody);
+        String requestedId = postBody.getId() == null ? "" : postBody.getId().trim();
+        if (!requestedId.isEmpty() && !requestedId.matches("[A-Za-z0-9_-]{1,64}")) {
+            throw new IllegalArgumentException("短链接须由 1 到 64 位字母、数字、横线或下划线组成");
+        }
         normalizeCardBadges(postBody);
         articleSummaryAiService.fillDescriptionIfBlank(postBody);
         // 1. 解析并落库分类，得到最终 categoryId
         Long categoryId = resolveCategoryId(postBody.getCategories());
         postBody.setCategoryId(categoryId);
 
-        // 2. 生成或复用文章ID
-        if(postMapper.get(postBody.getId())!=null && !postBody.getId().isEmpty()){
+        // 2. 指定短链时直接插入，由主键约束判定是否被占用。
+        if (!requestedId.isEmpty()) {
+            postBody.setId(requestedId);
             postMapper.add(postBody);
-        }else{
-            int retryCount = 0;
-            String id = AbbrlinkUtil.getShortUrl();
-            while (postMapper.get(id) != null && retryCount < 10) {
-                retryCount++;
-            }
-            if (retryCount >= 10) {
-                throw new RuntimeException("生成短链接失败，请重试");
-            }
-            log.info("生成短链接成功，id(abbrlink)：{}",id);
-            postBody.setId(id);
-            postMapper.add(postBody);
+        } else {
+            insertWithGeneratedId(postBody);
         }
 
         // 3. 处理标签：创建不存在的标签，并写入 blog_post_tag 关联表
         syncPostTags(postBody.getId(), postBody.getTags());
+        log.info("添加文章成功，id：{}", postBody.getId());
+    }
+
+    private void insertWithGeneratedId(PostBody postBody) {
+        for (int attempt = 1; ; attempt++) {
+            postBody.setId(AbbrlinkUtil.getShortUrl());
+            try {
+                postMapper.add(postBody);
+                return;
+            } catch (DuplicateKeyException e) {
+                // 并发写入发生主键冲突时，换一个短链再试。
+                if (attempt == 10) {
+                    throw new DuplicateKeyException("生成短链接失败，请重试", e);
+                }
+            }
+        }
     }
 
     /**
@@ -148,7 +149,7 @@ public class PostServerImpl implements PostService {
     @Override
     @Transactional
     public void update(PostBody postBody) {
-        log.info("更新文章，参数：{}", postBody);
+        log.info("更新文章，id：{}", postBody.getId());
         if (postBody.getId() == null || postBody.getId().isEmpty()) {
             throw new IllegalArgumentException("更新文章时，id 不能为空");
         }

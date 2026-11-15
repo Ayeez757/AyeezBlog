@@ -71,7 +71,7 @@ export const fetchAllPosts = async () => {
 
 // 获取单篇文章的 API（调用后端接口）
 export const fetchPostById = (id) => {
-  return request('GET', `/api/post/get?id=${id}`); // 调用后端接口
+  return request('GET', `/api/post/get?${new URLSearchParams({ id })}`);
 };
 
 // 获取站点统计（PV/UV）
