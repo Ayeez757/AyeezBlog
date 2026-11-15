@@ -362,9 +362,10 @@ export default {
       const s = (html || '').toString()
       if (!s) return ''
       if (typeof document === 'undefined') return s
-      const el = document.createElement('div')
-      el.innerHTML = s
-      return (el.innerText || el.textContent || '').trim()
+      // 评论来自第三方，只在惰性的模板中解析 HTML，避免触发资源事件。
+      const template = document.createElement('template')
+      template.innerHTML = s
+      return template.content.textContent.trim()
     },
 
     formatTime(created) {
@@ -432,8 +433,7 @@ export default {
           if (!c || !c.id) continue
           if (dedup.has(c.id)) continue
 
-          const textRaw = c.commentText ?? c.comment ?? c.text ?? ''
-          const text = this.htmlToText(textRaw)
+          const text = c.commentText || c.text || this.htmlToText(c.comment)
           dedup.set(c.id, {
             id: c.id,
             nick: c.nick || '匿名',

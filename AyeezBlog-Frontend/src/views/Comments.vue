@@ -278,15 +278,16 @@ export default {
       const s = (html || '').toString();
       if (!s) return '';
       if (typeof document === 'undefined') return s;
-      const el = document.createElement('div');
-      el.innerHTML = s;
-      return (el.innerText || el.textContent || '').trim();
+      // 评论来自第三方，只在惰性的模板中解析 HTML，避免触发资源事件。
+      const template = document.createElement('template');
+      template.innerHTML = s;
+      return template.content.textContent.trim();
     },
     normalizeCommentNode(node) {
       if (!node || typeof node !== 'object') return node;
       if (!node.commentText) {
-        if (typeof node.comment === 'string') node.commentText = this.htmlToText(node.comment);
-        else if (typeof node.text === 'string') node.commentText = node.text;
+        if (typeof node.text === 'string') node.commentText = node.text;
+        else if (typeof node.comment === 'string') node.commentText = this.htmlToText(node.comment);
       }
       const reps = Array.isArray(node.replies) ? node.replies : [];
       if (reps.length) node.replies = reps.map((r) => this.normalizeCommentNode(r));
