@@ -138,9 +138,7 @@ create table `user`
     comment '用户表';
 
 
--- 插入默认管理员用户（密码为 admin 的 BCrypt 哈希，强度 10）
-insert into `user` (username, password, role, status)
-values ('admin', '$2a$10$eBH3YL6wptUNHJidoKGlzeVue1QUxgDEpHOfr0zefa6eM1IxuNfga', 1, 1);
+-- 管理员由部署者按 README 创建，建表时不预置账号。
 
 -- 插入默认友链分组 + 默认友链
 insert ignore into friend_link_class (id, class_name, class_desc, sort)

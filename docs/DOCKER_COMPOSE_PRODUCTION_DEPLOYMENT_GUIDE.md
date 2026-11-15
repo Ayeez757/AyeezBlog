@@ -52,7 +52,7 @@ MYSQL_VOLUME_NAME=ayeezblog_mysql_data
 MYSQL_ROOT_PASSWORD=your_strong_password
 HM_DB_USER=blog_user
 HM_DB_PASSWORD=your_app_password
-HM_JWT_SECRET_KEY=your_random_secret
+HM_JWT_SECRET_KEY=your_random_key_at_least_32_bytes
 ```
 
 Create external network and volumes on first deploy:

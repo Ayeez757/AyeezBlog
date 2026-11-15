@@ -36,7 +36,7 @@ spring:
   application:
     name: blog-server
   config:
-    import: optional:classpath:application-local-secret.yml
+    import: optional:file:./application-local.yml
   #数据库的链接信息
   datasource:
     url: jdbc:mysql://${hm.db.host}:${hm.db.port:3306}/ayeezblog
@@ -86,7 +86,6 @@ spring:
 #mybatis的相关配置
 mybatis:
   configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
     #开启驼峰命名映射
     map-underscore-to-camel-case: true
   # 添加Mapper位置配置
@@ -99,6 +98,11 @@ pagehelper:
   reasonable: true
   support-methods-arguments: true
   params: pageNum=pageNum;pageSize=pageSize;
+
+# JWT 签名密钥由部署环境或本机外置配置提供
+hm:
+  jwt:
+    secret-key: ${HM_JWT_SECRET_KEY:}
 
 # 服务器端口配置
 server:

@@ -42,6 +42,10 @@ public class AuthServerImpl implements AuthService {
             return null;
         }
         String rawPassword = auth.getPassword();
+        // 旧库可能仍保留初始化账号，公开的默认口令一律拒绝。
+        if ("admin".equals(rawPassword)) {
+            return null;
+        }
         cn.ayeez.blogpojo.po.Auth user = authMapper.findByUsername(auth.getUsername().trim());
         if (user == null) {
             return null;

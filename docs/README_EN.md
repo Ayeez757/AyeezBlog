@@ -120,6 +120,7 @@ cd AyeezBlog
 #### 2. Initialize database
 - Create database: `ayeezblog` (recommended charset: `utf8mb4`)
 - Run schema script in project root: `AyeezBlog建表.sql`
+- Create the administrator with your own BCrypt password hash. See the [database initialization steps](../README.md#2-初始化数据库).
 
 #### 3. Start backend (`blog-server`)
 
@@ -131,11 +132,12 @@ You can do either:
 
 ```powershell
 $env:HM_DB_HOST="localhost"
-$env:HM_DB_USER="root"
+$env:HM_DB_USERNAME="root"
 $env:HM_DB_PASSWORD="your_db_password"
+$env:HM_JWT_SECRET_KEY="your_random_key_at_least_32_bytes"
 ```
 
-- **Option B**: edit `AyeezBlog-Backend/blog-server/src/main/resources/application.yml` and fill `hm.db.host / hm.db.username / hm.db.password`.
+- **Option B**: copy `src/main/resources/application-local.example.yml` to `application-local.yml` in the `blog-server` directory. Fill the database settings and JWT key, then start the application from that directory.
 
 Notes:
 

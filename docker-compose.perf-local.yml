@@ -30,6 +30,7 @@ services:
       HM_DB_HOST: mysql
       HM_DB_USER: root
       HM_DB_PASSWORD: change_me
+      HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY:?请先设置压测专用 JWT 密钥}
       # Recommended: keep heap below container memory
       JAVA_TOOL_OPTIONS: -Xms3g -Xmx3g
     mem_limit: 4g

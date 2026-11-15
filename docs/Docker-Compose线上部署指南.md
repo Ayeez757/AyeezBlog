@@ -65,7 +65,8 @@ HM_DB_USER=blog_user
 HM_DB_PASSWORD=请改成业务账号密码
 
 # JWT（请使用足够随机、长度足够的密钥）
-HM_JWT_SECRET_KEY=请改成强随机字符串
+# 可用 openssl rand -hex 32 生成
+HM_JWT_SECRET_KEY=请替换为随机密钥
 
 # 可选：第三方能力（不用可留空）
 QINIU_ACCESS_KEY=

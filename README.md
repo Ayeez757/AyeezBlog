@@ -161,6 +161,14 @@ cd AyeezBlog
 
 - 执行项目根目录建表脚本：`AyeezBlog建表.sql`。
 
+需要登录管理端时，先用 `htpasswd -nBC 12 admin` 交互生成自己的 BCrypt 哈希。将输出中 `admin:` 后的部分填入下方 SQL，在 `ayeezblog` 库执行一次。
+
+```sql
+INSERT INTO `user` (username, password, role, status)
+VALUES ('admin', '<BCrypt 哈希>', 1, 1);
+```
+
+旧库已有账号时，更新现有账号的 `password` 和 `status`，避免插入同名账号。部署前轮换仍有效的历史数据库凭据及 JWT 密钥。轮换 JWT 后，管理员需要重新登录。
   
 
 #### 3. 启动后端（blog-server）
@@ -170,8 +178,8 @@ cd AyeezBlog
 推荐先复制本地示例配置文件（已提供占位符与注释）：
 
 ```powershell
-cd AyeezBlog-Backend/blog-server/src/main/resources
-Copy-Item application-local.example.yml application-local.yml
+cd AyeezBlog-Backend/blog-server
+Copy-Item src/main/resources/application-local.example.yml application-local.yml
 ```
 
 然后编辑 `application-local.yml`，至少填好以下必填项：
@@ -179,21 +187,18 @@ Copy-Item application-local.example.yml application-local.yml
 - `hm.db.host`
 - `hm.db.username`
 - `hm.db.password`
+- `hm.jwt.secret-key`（至少 32 字节的随机密钥，例如用 `openssl rand -hex 32` 生成）
 
-这个本地文件会被 `application.yml` 自动导入（`spring.config.import`），适合放本机私有配置，不需要提交到 Git。
+从 `blog-server` 目录启动时，应用会读取此文件。将旧版放在 `src/main/resources` 的私有配置迁到这里。
 
-你可以三选一：
-
-- **方式 A**：通过环境变量配置数据库连接（默认启动方式，读取 `application.yml`）
+也可以通过环境变量提供配置。
 
 ```powershell
 $env:HM_DB_HOST="localhost"
 $env:HM_DB_USERNAME="root"
 $env:HM_DB_PASSWORD="你的数据库密码"
+$env:HM_JWT_SECRET_KEY="你的随机 JWT 密钥"
 ```
-
-- **方式 B**：直接修改 `AyeezBlog-Backend/blog-server/src/main/resources/application.yml`，把 `hm.db.host / hm.db.username / hm.db.password` 填成你的本地配置。
-- **方式 C（推荐）**：修改你刚复制出来的 `application-local.yml`（推荐，不污染主配置文件，便于版本管理）。
 
 补充说明（避免“到底用哪个配置文件”的混淆）：
 
@@ -265,9 +270,7 @@ npm run dev
 - 管理端在 `vite.config.js` 中固定了 `5173`，而前台 Vite 默认也会用 `5173`，**两者同时启动会端口冲突**。
 - 建议同时运行时把 **前台** 换端口（例如 `npm run dev -- --port 5174`），或把管理端 `vite.config.js` 的 `server.port` 改成其他端口。
 
-默认用户：admin
-
-密码：admin
+使用初始化数据库时创建的管理员账号登录。
   
   
 ---

@@ -104,6 +104,16 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <!-- 防止旧版开发环境遗留的私有配置进入 JAR -->
+                    <exclude>application-local.yml</exclude>
+                    <exclude>application-local-secret.yml</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <!--  打包插件 -->
             <plugin>
