@@ -203,6 +203,10 @@ jobs:
             fi
 
             docker compose -f deploy/prod/docker-compose.yml --env-file deploy/prod/.env up -d --build ${SERVICES}
+            if [ "${CHANGED_DEPLOY_OTHER}" = "true" ]; then
+              docker exec nginx nginx -t
+              docker exec nginx nginx -s reload
+            fi
             docker compose -f deploy/prod/docker-compose.yml --env-file deploy/prod/.env ps
 
   deploy-frontend:

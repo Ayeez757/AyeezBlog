@@ -64,6 +64,7 @@ services:
     volumes:
       - html:/usr/share/nginx/html
       - config:/etc/nginx
+      - ./nginx/visit-rate-limit.conf:/etc/nginx/conf.d/00-visit-rate-limit.conf:ro
     networks:
       - ayeez
 

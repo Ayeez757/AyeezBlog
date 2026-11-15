@@ -4,7 +4,9 @@ import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.dto.response.SiteVisitStats;
 import cn.ayeez.blogserver.service.postServer.SiteStatsService;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,12 +15,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
+
 @RestController
 @RequestMapping("/post/stats")
+@RequiredArgsConstructor
 public class SiteStatsController {
 
-    @Autowired
-    private SiteStatsService siteStatsService;
+    private final SiteStatsService siteStatsService;
 
     /**
      * 记录一次页面访问。
@@ -31,16 +35,24 @@ public class SiteStatsController {
      * @return 统一返回结果
      */
     @PostMapping("/track")
-    public Result trackVisit(@RequestHeader(value = "X-Visitor-Key", required = false) String visitorKey,
-                             @RequestParam(value = "path", required = false, defaultValue = "/") String path,
-                             HttpServletRequest request) {
-        if (!StringUtils.hasText(visitorKey)) {
-            visitorKey = buildFallbackVisitorKey(request);
-        }
-        String clientIp = resolveClientIp(request);
+    public ResponseEntity<Result<Void>> trackVisit(
+            @RequestHeader(value = "X-Visitor-Key", required = false) String visitorKey,
+            @RequestParam(value = "path", required = false, defaultValue = "/") String path,
+            HttpServletRequest request) {
+        // 客户端地址由 Tomcat 从可信代理解析，避免直接使用客户端提供的转发头。
+        String clientIp = request.getRemoteAddr();
         String userAgent = request.getHeader("User-Agent");
+        if ((visitorKey != null && visitorKey.length() > 128)
+                || path.length() > 255 || (userAgent != null && userAgent.length() > 512)) {
+            return ResponseEntity.badRequest().body(Result.error(400, "访问统计参数过长"));
+        }
+        if (!StringUtils.hasText(visitorKey)) {
+            // 将 IP 和 UA 压缩成定长访客标识，避免超过数据库列宽。
+            visitorKey = "fallback-" + DigestUtils.md5DigestAsHex(
+                    (clientIp + "|" + userAgent).getBytes(StandardCharsets.UTF_8));
+        }
         siteStatsService.trackVisit(visitorKey, clientIp, userAgent, path);
-        return Result.success();
+        return ResponseEntity.ok(Result.success());
     }
 
     /**
@@ -53,38 +65,4 @@ public class SiteStatsController {
         return Result.success(siteStatsService.getStats());
     }
 
-    /**
-     * 解析客户端真实 IP。
-     * <p>
-     * 依次尝试 X-Forwarded-For、X-Real-IP，最后回退到 remoteAddr。
-     *
-     * @param request HTTP 请求对象
-     * @return 客户端 IP 地址
-     */
-    private String resolveClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (StringUtils.hasText(xff)) {
-            return xff.split(",")[0].trim();
-        }
-        String realIp = request.getHeader("X-Real-IP");
-        if (StringUtils.hasText(realIp)) {
-            return realIp.trim();
-        }
-        return request.getRemoteAddr();
-    }
-
-    /**
-     * 基于请求信息构建访客标识兜底值。
-     *
-     * @param request HTTP 请求对象
-     * @return 由 IP 与 User-Agent 组成的访客标识
-     */
-    private String buildFallbackVisitorKey(HttpServletRequest request) {
-        String ip = resolveClientIp(request);
-        String ua = request.getHeader("User-Agent");
-        if (ua == null) {
-            ua = "unknown-agent";
-        }
-        return (ip + "|" + ua).trim();
-    }
 }

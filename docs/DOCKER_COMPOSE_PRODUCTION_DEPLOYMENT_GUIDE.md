@@ -59,6 +59,8 @@ HM_TRUSTED_PROXY_PATTERN='(?!)'
 
 In the API proxy location, set `proxy_set_header X-Forwarded-For $remote_addr;`. Set `HM_TRUSTED_PROXY_PATTERN` to match only the Nginx container address. With GitHub Actions, set the repository variable of the same name.
 
+Keep `include /etc/nginx/conf.d/*.conf;` in the `http` block. Compose mounts an access statistics rate limit of three requests per second per address, with a burst of 15.
+
 To enable AI article summaries, set `DEEPSEEK_API_KEY` and `DEEPSEEK_SUMMARY_ENABLED=true`. GitHub Actions reads the key from a repository secret and the toggle from a repository variable.
 
 Create external network and volumes on first deploy:

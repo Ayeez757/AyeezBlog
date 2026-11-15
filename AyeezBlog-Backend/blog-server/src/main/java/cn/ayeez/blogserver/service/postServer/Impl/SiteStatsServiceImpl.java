@@ -37,10 +37,7 @@ public class SiteStatsServiceImpl implements SiteStatsService {
 
         siteStatsMapper.initStatsRow();
         siteStatsMapper.increasePageViews();
-        int inserted = siteStatsMapper.insertVisitor(visitorKey, ipAddress, userAgent, visitPath);
-        if (inserted == 0) {
-            siteStatsMapper.touchVisitor(visitorKey);
-        }
+        siteStatsMapper.upsertVisitor(visitorKey, ipAddress, userAgent, visitPath);
 
         // 每次访问都累积当日 PV/UV（UV：同一天内首次出现的 visitorKey 记为一次）
         siteStatsMapper.increasePageViewsDaily(statDate);
