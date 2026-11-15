@@ -28,6 +28,7 @@ jobs:
         id: filter
         uses: dorny/paths-filter@v3
         with:
+          predicate-quantifier: every
           filters: |
             backend:
               - "AyeezBlog-Backend/**"
@@ -37,13 +38,13 @@ jobs:
               - "AyeezBlog-AdminPanel/**"
             deploy_other:
               - "deploy/**"
-              - "!deploy/prod/runtime-config.yml"
+              - "!deploy/prod/runtime/runtime-config.yml"
             runtime_config:
-              - "deploy/prod/runtime-config.yml"
+              - "deploy/prod/runtime/runtime-config.yml"
 
   deploy-runtime-config:
     needs: detect-changes
-    if: needs.detect-changes.outputs.runtime_config == 'true' && needs.detect-changes.outputs.backend != 'true'
+    if: github.event_name == 'push' && needs.detect-changes.outputs.runtime_config == 'true' && needs.detect-changes.outputs.backend != 'true' && needs.detect-changes.outputs.deploy_other != 'true'
     runs-on: ubuntu-latest
     env:
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
@@ -51,37 +52,24 @@ jobs:
       SERVER_USER: ${{ secrets.SERVER_USER }}
       SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
       SERVER_BASE_DIR: ${{ secrets.SERVER_BASE_DIR || '/opt/ayeezblog' }}
+      RUNTIME_STAGE: .runtime-config-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Ensure deploy config directory
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ env.SERVER_HOST }}
-          username: ${{ env.SERVER_USER }}
-          port: ${{ env.SERVER_PORT }}
-          key: ${{ env.SERVER_SSH_KEY }}
-          timeout: 60s
-          command_timeout: 15m
-          script: |
-            set -eu
-            BASE_DIR="${SERVER_BASE_DIR:-/opt/ayeezblog}"
-            mkdir -p "$BASE_DIR/deploy/prod"
-
-      - name: Upload runtime config only
+      - name: 暂存运行时配置
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ env.SERVER_HOST }}
           username: ${{ env.SERVER_USER }}
           port: ${{ env.SERVER_PORT }}
           key: ${{ env.SERVER_SSH_KEY }}
-          source: "deploy/prod/runtime-config.yml"
-          target: ${{ env.SERVER_BASE_DIR }}
+          source: "deploy/prod/runtime/runtime-config.yml"
+          target: ${{ env.SERVER_BASE_DIR }}/${{ env.RUNTIME_STAGE }}
           overwrite: true
-          strip_components: 0
+          strip_components: 3
 
-      - name: Verify backend container not recreated
+      - name: 替换配置并校验生效结果
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ env.SERVER_HOST }}
@@ -89,31 +77,39 @@ jobs:
           port: ${{ env.SERVER_PORT }}
           key: ${{ env.SERVER_SSH_KEY }}
           timeout: 60s
-          command_timeout: 15m
+          command_timeout: 1m
+          envs: SERVER_BASE_DIR,RUNTIME_STAGE
           script: |
             set -eu
-            docker inspect ayeezblog-backend --format='StartedAt={{.State.StartedAt}}  Status={{.State.Status}}  RestartCount={{.RestartCount}}'
-
-      - name: Trigger runtime config reload without restart
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ env.SERVER_HOST }}
-          username: ${{ env.SERVER_USER }}
-          port: ${{ env.SERVER_PORT }}
-          key: ${{ env.SERVER_SSH_KEY }}
-          timeout: 60s
-          command_timeout: 15m
-          script: |
-            set -eu
-            echo "Triggering runtime config reload..."
-            curl -fsS http://127.0.0.1:8080/post/runtime/reload-config
-            echo
-            echo "Current runtime config:"
-            curl -fsS http://127.0.0.1:8080/post/runtime/config
+            cd "$SERVER_BASE_DIR"
+            config=deploy/prod/runtime/runtime-config.yml
+            candidate="$RUNTIME_STAGE/runtime-config.yml"
+            endpoint=http://127.0.0.1:8080/post/runtime/config
+            started=$(docker inspect ayeezblog-backend --format='{{.State.StartedAt}}')
+            expected=$(sha256sum "$candidate" | cut -d' ' -f1)
+            backup=$(mktemp "$config.previous.XXXXXX")
+            pending=$(mktemp "$config.next.XXXXXX")
+            trap 'rm -f -- "$backup" "$pending" "$candidate"; rmdir -- "$RUNTIME_STAGE" 2>/dev/null || true' EXIT
+            cp -p -- "$config" "$backup"
+            cp -p -- "$candidate" "$pending"
+            # 同一目录内原子替换，避免监听线程读到半写入的 YAML。
+            mv -f -- "$pending" "$config"
+            for attempt in $(seq 1 15); do
+              applied=$(curl -fsS --max-time 2 -D - -o /dev/null "$endpoint" |
+                awk 'tolower($1) == "x-runtime-config-sha256:" { sub(/\r$/, "", $2); print $2 }')
+              current_start=$(docker inspect ayeezblog-backend --format='{{.State.StartedAt}}' || true)
+              if [ "$applied" = "$expected" ] && [ "$started" = "$current_start" ]; then
+                exit 0
+              fi
+              sleep 1
+            done
+            mv -f -- "$backup" "$config"
+            echo '运行时配置未在原容器上生效，已恢复文件' >&2
+            exit 1
 
   deploy-stack:
     needs: detect-changes
-    if: needs.detect-changes.outputs.backend == 'true' || (needs.detect-changes.outputs.deploy_other == 'true' && needs.detect-changes.outputs.runtime_config != 'true')
+    if: github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.backend == 'true' || needs.detect-changes.outputs.deploy_other == 'true'
     runs-on: ubuntu-latest
     env:
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
@@ -167,9 +163,7 @@ jobs:
       - name: Compose deploy on server
         uses: appleboy/ssh-action@v1.2.0
         env:
-          CHANGED_BACKEND: ${{ needs.detect-changes.outputs.backend }}
-          CHANGED_DEPLOY_OTHER: ${{ needs.detect-changes.outputs.deploy_other }}
-          CHANGED_RUNTIME_CONFIG: ${{ needs.detect-changes.outputs.runtime_config }}
+          CHANGED_DEPLOY_OTHER: ${{ github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.deploy_other == 'true' }}
         with:
           host: ${{ env.SERVER_HOST }}
           username: ${{ env.SERVER_USER }}
@@ -177,7 +171,7 @@ jobs:
           key: ${{ env.SERVER_SSH_KEY }}
           timeout: 60s
           command_timeout: 60m
-          envs: SERVER_BASE_DIR,HM_JWT_SECRET_KEY,HM_TRUSTED_PROXY_PATTERN,HM_DB_USER,HM_DB_PASSWORD,MYSQL_ROOT_PASSWORD,QINIU_ACCESS_KEY,QINIU_SECRET_KEY,QINIU_BUCKET,QINIU_DOMAIN,DEEPSEEK_API_KEY,VOLCENGINE_ACCESS_KEY,VOLCENGINE_SECRET_KEY,MYSQL_VOLUME_NAME,CHANGED_BACKEND,CHANGED_DEPLOY_OTHER,CHANGED_RUNTIME_CONFIG
+          envs: SERVER_BASE_DIR,HM_JWT_SECRET_KEY,HM_TRUSTED_PROXY_PATTERN,HM_DB_USER,HM_DB_PASSWORD,MYSQL_ROOT_PASSWORD,QINIU_ACCESS_KEY,QINIU_SECRET_KEY,QINIU_BUCKET,QINIU_DOMAIN,DEEPSEEK_API_KEY,VOLCENGINE_ACCESS_KEY,VOLCENGINE_SECRET_KEY,MYSQL_VOLUME_NAME,CHANGED_DEPLOY_OTHER
           script: |
             set -eu
             BASE_DIR="${SERVER_BASE_DIR:-/opt/ayeezblog}"
@@ -211,7 +205,7 @@ jobs:
 
   deploy-frontend:
     needs: detect-changes
-    if: needs.detect-changes.outputs.frontend == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -244,7 +238,7 @@ jobs:
 
   deploy-adminpanel:
     needs: detect-changes
-    if: needs.detect-changes.outputs.adminpanel == 'true'
+    if: github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.adminpanel == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

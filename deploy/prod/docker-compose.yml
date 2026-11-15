@@ -47,7 +47,7 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
-      - ./runtime-config.yml:/app/config/runtime-config.yml:rw
+      - ./runtime:/app/config:ro
     networks:
       - ayeez
 

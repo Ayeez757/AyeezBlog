@@ -4,8 +4,9 @@ import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogserver.runtime.RuntimeConfig;
 import cn.ayeez.blogserver.runtime.RuntimeConfigLoader;
 import cn.ayeez.blogserver.runtime.RuntimeConfigManager;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,7 +21,6 @@ import java.util.Map;
  * 该控制器面向 Day1 学习与考核演示：
  * <ul>
  *     <li>查询当前生效配置</li>
- *     <li>手动触发重载</li>
  *     <li>通过业务接口观察“配置变化 -> 响应变化”</li>
  * </ul>
  * </p>
@@ -30,17 +30,14 @@ import java.util.Map;
 public class RuntimeConfigDemoController {
 
     private final RuntimeConfigManager runtimeConfigManager;
-    private final RuntimeConfigLoader runtimeConfigLoader;
 
     /**
      * 通过构造器注入运行时配置管理器。
      *
      * @param runtimeConfigManager 运行时配置管理器
      */
-    public RuntimeConfigDemoController(RuntimeConfigManager runtimeConfigManager,
-                                       RuntimeConfigLoader runtimeConfigLoader) {
+    public RuntimeConfigDemoController(RuntimeConfigManager runtimeConfigManager) {
         this.runtimeConfigManager = runtimeConfigManager;
-        this.runtimeConfigLoader = runtimeConfigLoader;
     }
 
     /**
@@ -49,40 +46,11 @@ public class RuntimeConfigDemoController {
      * @return 当前配置对象
      */
     @GetMapping("/config")
-    public Result<RuntimeConfig> getCurrentConfig() {
-        return Result.success(runtimeConfigManager.getCurrent());
-    }
-
-    /**
-     * 手动触发配置重载。
-     * <p>
-     * 当 runtime-config.yml 合法时返回成功；非法时返回失败，
-     * 且服务继续使用旧配置。
-     * </p>
-     *
-     * @return 重载执行结果
-     */
-    @PostMapping("/reload-config")
-    public Result<Map<String, Object>> reloadConfig() {
-        boolean success = runtimeConfigManager.reload();
-        if (!success) {
-            return Result.error(400, "重载失败：配置文件格式或取值非法，已保持旧配置继续服务");
-        }
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("reloaded", true);
-        payload.put("currentConfig", runtimeConfigManager.getCurrent());
-        payload.put("loadedFrom", runtimeConfigLoader.getLastLoadedFrom());
-        return Result.success(payload);
-    }
-
-    /**
-     * 兼容浏览器直接访问：GET 方式触发重载，内部复用 POST 逻辑。
-     *
-     * @return 重载执行结果
-     */
-    @GetMapping("/reload-config")
-    public Result<Map<String, Object>> reloadConfigByGet() {
-        return reloadConfig();
+    public ResponseEntity<Result<RuntimeConfig>> getCurrentConfig() {
+        RuntimeConfigLoader.Snapshot snapshot = runtimeConfigManager.getSnapshot();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header("X-Runtime-Config-SHA256", snapshot.sha256())
+                .body(Result.success(snapshot.config()));
     }
 
     /**

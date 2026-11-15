@@ -8,13 +8,19 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,8 +46,6 @@ public class RuntimeConfigLoader {
     private static final String RUNTIME_CONFIG_NAME = "runtime-config.yml";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final Yaml yaml = new Yaml();
-    private volatile String lastLoadedFrom = "unknown";
 
     /**
      * 加载配置并在返回前完成业务级校验。
@@ -59,21 +63,23 @@ public class RuntimeConfigLoader {
      * @return 通过校验的配置快照
      * @throws IllegalStateException 当文件不存在、格式错误或配置值非法时抛出
      */
-    public RuntimeConfig load() {
+    public Snapshot load() {
         // 先找到可读资源：开发阶段更希望读运行目录文件，方便你边改边验证。
         Resource resource = resolveResource();
         String loadedFrom = describeResource(resource);
         try (InputStream inputStream = resource.getInputStream()) {
             // SnakeYAML 先把文本解析成通用 Map，便于后续做对象映射。
-            Map<String, Object> configMap = yaml.load(inputStream);
+            byte[] content = inputStream.readAllBytes();
+            Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+            Map<String, Object> configMap = yaml.load(new ByteArrayInputStream(content));
             // ObjectMapper 将 Map 转成强类型对象（RuntimeConfig），后续代码更安全。
             RuntimeConfig runtimeConfig = objectMapper.convertValue(configMap, RuntimeConfig.class);
             // 校验放在“返回前”执行，确保外部拿到的一定是合法配置。
             validate(runtimeConfig);
-            lastLoadedFrom = loadedFrom;
             LOGGER.info("Runtime config loaded from {}", loadedFrom);
-            return runtimeConfig;
-        } catch (IOException | RuntimeException ex) {
+            String sha256 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
+            return new Snapshot(runtimeConfig, sha256);
+        } catch (IOException | NoSuchAlgorithmException | RuntimeException ex) {
             // 统一包装异常，避免调用方关心底层是 IO、YAML 还是类型转换异常。
             throw new IllegalStateException("Failed to load runtime configuration from " + RUNTIME_CONFIG_NAME, ex);
         }
@@ -151,13 +157,8 @@ public class RuntimeConfigLoader {
         }
     }
 
-    /**
-     * 返回最近一次成功加载配置的来源路径。
-     *
-     * @return 最近成功加载来源
-     */
-    public String getLastLoadedFrom() {
-        return lastLoadedFrom;
+    /** 配置与同一份文件的摘要一起生效，便于部署核对。 */
+    public record Snapshot(RuntimeConfig config, String sha256) {
     }
 
     /**

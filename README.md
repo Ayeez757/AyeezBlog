@@ -302,16 +302,16 @@ npm run dev
 | 文件 | 场景 | 作用 |
 | --- | --- | --- |
 | `AyeezBlog-Backend/blog-server/src/main/resources/runtime-config.yml` | 本地开发 | 本地运行时热重载配置文件（IDE / `mvn spring-boot:run` 常用） |
-| `deploy/prod/runtime-config.yml` | Docker 线上 | 线上外置热重载配置文件，挂载到容器 `/app/config/runtime-config.yml` |
+| `deploy/prod/runtime/runtime-config.yml` | Docker 线上 | 通过目录挂载提供容器内的 `/app/config/runtime-config.yml` |
 | `deploy/prod/.env` | Docker 线上 | Compose 运行时环境变量（数据库、密钥、`RUNTIME_CONFIG_PATH` 等） |
 | `deploy/prod/docker-compose.yml` | Docker 线上 | 定义容器编排、runtime-config 文件挂载、后端环境变量注入 |
-| `.github/workflows/cicd-deploy.yml` | CI/CD | 仅改 runtime-config 时只同步文件并调用重载接口，不重启后端容器 |
+| `.github/workflows/cicd-deploy.yml` | CI/CD | 仅更新运行时配置时，原子替换文件并核对应用返回的摘要 |
 
 说明：
 
 - 后端优先读取 `-Druntime.config.path`，其次读取 `RUNTIME_CONFIG_PATH`；
 - Docker 推荐固定使用 `RUNTIME_CONFIG_PATH=/app/config/runtime-config.yml`；
-- 若只变更 `deploy/prod/runtime-config.yml`，CI/CD 会执行“上传配置 + 调用重载接口”而非 `compose up`。
+- 同时修改 Compose 或后端代码时，CI/CD 走整栈部署。
 
 
 
@@ -327,9 +327,9 @@ npm run dev
 
 热重载配置文件（Docker）：
 
-- 线上 compose 默认挂载 `deploy/prod/runtime-config.yml` 到容器内 `/app/config/runtime-config.yml`；
+- 线上 Compose 将 `deploy/prod/runtime/` 只读挂载到容器内 `/app/config/`；
 - 后端通过环境变量 `RUNTIME_CONFIG_PATH=/app/config/runtime-config.yml` 读取并监听该文件；
-- 修改 `deploy/prod/runtime-config.yml` 后，容器内可自动触发配置热重载（无需重启后端进程）。
+- 保存 `deploy/prod/runtime/runtime-config.yml` 后，应用自动重新读取配置。
 
 该文档包含从 0 到 1 的完整步骤：
 

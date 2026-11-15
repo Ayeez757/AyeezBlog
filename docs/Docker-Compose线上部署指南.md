@@ -102,7 +102,7 @@ docker volume create "$(awk -F= '/^MYSQL_VOLUME_NAME=/{print $2}' deploy/prod/.e
 
 在项目目录创建（或编辑）：
 
-- `deploy/prod/runtime-config.yml`
+- `deploy/prod/runtime/runtime-config.yml`
 
 示例：
 
@@ -111,12 +111,13 @@ postPageSize: 10
 strictModeEnabled: false
 ```
 
-`deploy/prod/docker-compose.yml` 已将该文件挂载到容器内：
+`deploy/prod/docker-compose.yml` 以只读方式挂载配置目录。
 
-- 宿主机：`deploy/prod/runtime-config.yml`
-- 容器内：`/app/config/runtime-config.yml`
+- 宿主机 `deploy/prod/runtime/`
+- 容器内 `/app/config/`
 
 后端通过环境变量 `RUNTIME_CONFIG_PATH=/app/config/runtime-config.yml` 读取并监听该文件。
+从旧版文件挂载升级时，先用新 Compose 完整部署一次。
 
 ---
 
@@ -172,18 +173,15 @@ curl -I http://127.0.0.1:8080
 
 ### 6.3 热重载验证（容器内）
 
-修改 `deploy/prod/runtime-config.yml` 并保存，不重启后端，直接验证：
+修改 `deploy/prod/runtime/runtime-config.yml` 后，查询生效值和响应头里的 `X-Runtime-Config-SHA256`。
 
 ```bash
-curl http://127.0.0.1:8080/post/runtime/config
+curl -i http://127.0.0.1:8080/post/runtime/config
 ```
 
 若配置值变化已反映在返回中，说明 Docker 部署下热重载生效。
 
-如果你通过 CI/CD 推送 `deploy/prod/runtime-config.yml`：
-
-- 工作流会执行“仅同步配置 + 调用重载接口”；
-- 不执行 `docker compose up`，因此不会重建后端容器。
+仅发布运行时配置时，工作流比较文件摘要和应用当前摘要，并检查容器启动时间。校验失败时恢复原文件并标记发布失败。
 
 可通过以下命令确认容器未重启：
 
