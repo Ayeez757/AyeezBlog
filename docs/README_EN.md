@@ -119,7 +119,7 @@ cd AyeezBlog
 
 #### 2. Initialize database
 - Create database: `ayeezblog` (recommended charset: `utf8mb4`)
-- Run schema script in project root: `AyeezBlog建表.sql`
+- Run the database schema script at `db/schema.sql`.
 - Create the administrator with your own BCrypt password hash. See the [database initialization steps](../README.md#2-初始化数据库).
 
 #### 3. Start backend (`blog-server`)

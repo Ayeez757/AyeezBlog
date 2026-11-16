@@ -10,7 +10,9 @@
 | --- | --- |
 | **固定资源** | 后端容器固定为 **`cpus=2.0`、`mem_limit=4g`**（并建议 JVM `-Xms3g -Xmx3g`）。换资源就必须重新定标。 |
 | **入口** | 本地压测入口是 **`http://localhost:8080`** 且**无 `/api` 前缀**，脚本参数用 `-Jbase_path=""`。 |
-| **数据库** | MySQL 与后端同 `docker-compose.perf-local.yml` 编排，后端用 `HM_DB_HOST=mysql` 直连服务名；主机的 3306 端口冲突时不要映射 MySQL 端口。 |
+| **数据库** | MySQL 与后端由 `performance/docker-compose.yml` 编排，后端通过服务名 `mysql` 连接。 |
+
+在 `AyeezBlog-Backend` 执行 `mvn clean package`。回到仓库根目录，为 `HM_JWT_SECRET_KEY` 设置压测专用随机密钥，然后执行 `docker compose -f performance/docker-compose.yml up -d --build`。测试管理端接口时，按 [数据库初始化步骤](../../README.md#2-初始化数据库) 创建压测账号，并用 JMeter 的 `admin_username` 和 `admin_password` 属性传入。
 | **零污染** | 只读压测保持 **`write_threads=0`**，并确保管理端/写场景线程组保持关闭。 |
 
 ---

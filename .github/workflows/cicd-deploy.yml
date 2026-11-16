@@ -13,6 +13,7 @@ on:
 
 jobs:
   detect-changes:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
@@ -156,7 +157,7 @@ jobs:
           username: ${{ env.SERVER_USER }}
           port: ${{ env.SERVER_PORT }}
           key: ${{ env.SERVER_SSH_KEY }}
-          source: "AyeezBlog-Backend,deploy"
+          source: "AyeezBlog-Backend,deploy,db"
           target: ${{ env.SERVER_BASE_DIR }}
           overwrite: true
           strip_components: 0

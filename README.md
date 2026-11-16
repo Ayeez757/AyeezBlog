@@ -159,7 +159,7 @@ cd AyeezBlog
 
 - 创建数据库：`ayeezblog`（字符集建议 `utf8mb4`）。
 
-- 执行项目根目录建表脚本：`AyeezBlog建表.sql`。
+- 执行建表脚本 [db/schema.sql](./db/schema.sql)。
 
 需要登录管理端时，先用 `htpasswd -nBC 12 admin` 交互生成自己的 BCrypt 哈希。将输出中 `admin:` 后的部分填入下方 SQL，在 `ayeezblog` 库执行一次。
 
@@ -168,7 +168,7 @@ INSERT INTO `user` (username, password, role, status)
 VALUES ('admin', '<BCrypt 哈希>', 1, 1);
 ```
 
-旧库已有账号时，更新现有账号的 `password` 和 `status`，避免插入同名账号。部署前轮换仍有效的历史数据库凭据及 JWT 密钥。轮换 JWT 后，管理员需要重新登录。
+旧库可先执行 [禁用默认管理员脚本](./db/migrations/disable-default-admin.sql)。为现有账号设置新的 BCrypt 哈希，再恢复 `status=1`。部署前轮换仍有效的历史数据库凭据及 JWT 密钥。轮换 JWT 后，管理员需要重新登录。
   
 
 #### 3. 启动后端（blog-server）
@@ -178,8 +178,7 @@ VALUES ('admin', '<BCrypt 哈希>', 1, 1);
 推荐先复制本地示例配置文件（已提供占位符与注释）：
 
 ```powershell
-cd AyeezBlog-Backend/blog-server
-Copy-Item src/main/resources/application-local.example.yml application-local.yml
+Copy-Item AyeezBlog-Backend/blog-server/src/main/resources/application-local.example.yml AyeezBlog-Backend/blog-server/application-local.yml
 ```
 
 然后编辑 `application-local.yml`，至少填好以下必填项：

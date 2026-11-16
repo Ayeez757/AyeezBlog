@@ -81,17 +81,16 @@ docker compose -f deploy/prod/docker-compose.yml --env-file deploy/prod/.env ps
 
 ## 5. Initialize database (first deploy only)
 
-```bash
-docker exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS ayeezblog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"'
-docker exec -i mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" ayeezblog' < "AyeezBlog建表.sql"
-```
+On a fresh data volume, MySQL creates the database and application user and imports `db/schema.sql`. For an existing database, apply the relevant scripts in `db/migrations/`.
+
+To create an administrator, follow the [database initialization steps](../README.md#2-初始化数据库).
 
 ## 6. Validate deployment
 
 ```bash
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 curl -I http://127.0.0.1
-curl -I http://127.0.0.1:8080
+curl -fsS http://127.0.0.1:8080/logs/current
 ```
 
 Expected containers include:

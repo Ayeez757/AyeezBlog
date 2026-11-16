@@ -144,12 +144,9 @@ docker compose -f deploy/prod/docker-compose.yml --env-file deploy/prod/.env ps
 
 ## 5. 初始化数据库（首次部署）
 
-等待 MySQL 就绪后，先创建数据库，再导入建表脚本：
+首次使用空数据卷时，MySQL 自动创建数据库和业务账号，并执行 `db/schema.sql`。已有数据卷继续使用原库，如需升级，按 `db/migrations/` 中的说明执行对应脚本。
 
-```bash
-docker exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS ayeezblog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"'
-docker exec -i mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" ayeezblog' < "AyeezBlog建表.sql"
-```
+需要登录管理端时，按 [数据库初始化步骤](../README.md#2-初始化数据库) 创建管理员。
 
 上述命令会在容器内读取 `MYSQL_ROOT_PASSWORD`，不依赖宿主机环境变量。
 
@@ -173,7 +170,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 
 ```bash
 curl -I http://127.0.0.1
-curl -I http://127.0.0.1:8080
+curl -fsS http://127.0.0.1:8080/logs/current
 ```
 
 ### 6.3 热重载验证（容器内）
