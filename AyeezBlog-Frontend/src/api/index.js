@@ -34,9 +34,6 @@ export const request = async (method, url, data = null) => {
 // 封装具体的 API 接口
 // 后端统一前缀：/api
 export const fetchLogs = () => request('GET', '/api/logs');
-export const createLog = (logData) => request('POST', '/api/logs', logData);
-export const updateLog = (id, logData) => request('PUT', `/api/logs/${id}`, logData);
-export const deleteLog = (id) => request('DELETE', `/api/logs/${id}`);
 
 // 获取文章列表（支持分页）
 export const fetchPosts = (

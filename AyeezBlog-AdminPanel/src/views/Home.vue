@@ -115,15 +115,7 @@
 
 <script>
 import { getAdminDashboardStats, getPostList } from '@/api'
-
-const PROD_TWIKOO_URL = 'https://twikoo.ayeez.cn'
-const TWIKOO_HOSTNAME = (() => {
-  try {
-    return new URL(PROD_TWIKOO_URL).hostname
-  } catch {
-    return 'twikoo.ayeez.cn'
-  }
-})()
+import { htmlToText, mapCommentPathToPagePath, twikooKeysForUrl, twikooCommentGet } from '@/utils/twikoo'
 
 const pad2 = (n) => (n < 10 ? `0${n}` : `${n}`)
 const formatYmd = (d) => {
@@ -351,23 +343,6 @@ export default {
       } catch (_) {}
     },
 
-    getTwikooEnvId() {
-      if (typeof window === 'undefined') return PROD_TWIKOO_URL
-      const host = window.location.hostname
-      if (host === TWIKOO_HOSTNAME) return PROD_TWIKOO_URL
-      return `${window.location.origin}/twikoo-proxy/`
-    },
-
-    htmlToText(html) {
-      const s = (html || '').toString()
-      if (!s) return ''
-      if (typeof document === 'undefined') return s
-      // 评论来自第三方，只在惰性的模板中解析 HTML，避免触发资源事件。
-      const template = document.createElement('template')
-      template.innerHTML = s
-      return template.content.textContent.trim()
-    },
-
     formatTime(created) {
       const ts = typeof created === 'number' ? created : Number(created)
       if (!ts || Number.isNaN(ts)) return ''
@@ -376,69 +351,24 @@ export default {
       return d.toLocaleString('zh-CN', { hour12: false })
     },
 
-    mapCommentPathToPagePath(raw) {
-      const s = (raw || '').toString()
-      if (!s) return s
-      // 友链页：Twikoo 历史评论聚合在 /link，但实际页面是 /links
-      if (s === '/link') return '/links'
-      return s
-    },
-
-    twikooKeysForUrl(rawUrl) {
-      const pagePath = this.mapCommentPathToPagePath(rawUrl)
-      const origin = window.location.origin
-      const raw = (rawUrl || '').toString()
-
-      const keys = new Set()
-      if (raw) keys.add(raw)
-      if (pagePath && pagePath !== raw) keys.add(pagePath)
-      const rawIsAbs = raw.startsWith('http://') || raw.startsWith('https://')
-      const pagePathIsAbs = pagePath && (pagePath.startsWith('http://') || pagePath.startsWith('https://'))
-      if (raw && !rawIsAbs) keys.add(`${origin}${raw}`)
-      if (pagePath && pagePath !== raw && !pagePathIsAbs) keys.add(`${origin}${pagePath}`)
-
-      return Array.from(keys).filter(Boolean)
-    },
-
-    async twikooCommentGet({ url, before }) {
-      const payload = { event: 'COMMENT_GET', url }
-      if (before) payload.before = before
-      const envId = this.getTwikooEnvId()
-
-      const r = await fetch(envId, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-
-      if (!r.ok) {
-        let detail = ''
-        try {
-          detail = await r.text()
-        } catch (_) {}
-        throw new Error(`Twikoo 请求失败：${r.status}${detail ? ` ${detail}` : ''}`)
-      }
-      return await r.json()
-    },
-
     async fetchTopCommentsForUrl(rawUrl, limitPerUrl = 3) {
-      const keys = this.twikooKeysForUrl(rawUrl)
+      const keys = twikooKeysForUrl(rawUrl)
       const dedup = new Map()
 
       for (const k of keys) {
         if (dedup.size >= limitPerUrl) break
-        const res = await this.twikooCommentGet({ url: k })
+        const res = await twikooCommentGet({ url: k })
         const data = Array.isArray(res?.data) ? res.data : []
         for (const c of data) {
           if (!c || !c.id) continue
           if (dedup.has(c.id)) continue
 
-          const text = c.commentText || c.text || this.htmlToText(c.comment)
+          const text = c.commentText || c.text || htmlToText(c.comment)
           dedup.set(c.id, {
             id: c.id,
             nick: c.nick || '匿名',
             created: c.created,
-            page: this.mapCommentPathToPagePath(rawUrl),
+            page: mapCommentPathToPagePath(rawUrl),
             text,
           })
         }

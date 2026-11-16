@@ -113,7 +113,7 @@
 
 <script>
 import { fetchAllPosts } from '@/api';
-import { loadTwikoo, getTwikooEnvId } from '@/utils/twikoo';
+import { loadTwikoo, getTwikooEnvId, mapCommentPathToPagePath, twikooKeysForUrl, htmlToText, fetchTwikooComments } from '@/utils/twikoo';
 
 const CommentNode = {
   name: 'CommentNode',
@@ -252,42 +252,11 @@ export default {
         this.twikooEmbedError = `Twikoo 加载失败：${msg}`;
       }
     },
-    // 页面展示/跳转用的路径映射（不等同于 Twikoo 存储评论的 url key）
-    mapCommentPathToPagePath(raw) {
-      const s = (raw || '').toString();
-      if (!s) return s;
-      // 友链页：历史评论聚合在 /link，但实际页面是 /links
-      if (s === '/link') return '/links';
-      return s;
-    },
-    // Twikoo 拉取评论时，尝试的 url key 集合（兼容相对路径 / 完整 URL / 历史映射）
-    twikooKeysForUrl(rawUrl) {
-      const origin = (window && window.location && window.location.origin) ? window.location.origin : '';
-      const raw = (rawUrl || '').toString();
-      const pagePath = this.mapCommentPathToPagePath(raw);
-
-      const candidates = [];
-      if (raw) candidates.push(raw);
-      if (origin && raw && !/^https?:\/\//i.test(raw)) candidates.push(`${origin}${raw}`);
-      if (pagePath && pagePath !== raw) candidates.push(pagePath);
-      if (origin && pagePath && pagePath !== raw && !/^https?:\/\//i.test(pagePath)) candidates.push(`${origin}${pagePath}`);
-
-      return Array.from(new Set(candidates.filter(Boolean)));
-    },
-    htmlToText(html) {
-      const s = (html || '').toString();
-      if (!s) return '';
-      if (typeof document === 'undefined') return s;
-      // 评论来自第三方，只在惰性的模板中解析 HTML，避免触发资源事件。
-      const template = document.createElement('template');
-      template.innerHTML = s;
-      return template.content.textContent.trim();
-    },
     normalizeCommentNode(node) {
       if (!node || typeof node !== 'object') return node;
       if (!node.commentText) {
         if (typeof node.text === 'string') node.commentText = node.text;
-        else if (typeof node.comment === 'string') node.commentText = this.htmlToText(node.comment);
+        else if (typeof node.comment === 'string') node.commentText = htmlToText(node.comment);
       }
       const reps = Array.isArray(node.replies) ? node.replies : [];
       if (reps.length) node.replies = reps.map((r) => this.normalizeCommentNode(r));
@@ -295,7 +264,7 @@ export default {
     },
     toHref(raw) {
       const origin = (window && window.location && window.location.origin) ? window.location.origin : '';
-      const s = this.mapCommentPathToPagePath((raw || '').toString());
+      const s = mapCommentPathToPagePath((raw || '').toString());
       if (!s) return origin || '#';
       if (/^https?:\/\//i.test(s)) return s;
       return `${origin}${s}`;
@@ -353,7 +322,7 @@ export default {
 
         while (more && guard < 10000) {
           guard += 1;
-          const res = await this.twikooCommentGet({ url: twikooUrlKey, before });
+          const res = await fetchTwikooComments(this.twikooEnvId, { url: twikooUrlKey, before });
           const data = Array.isArray(res && res.data) ? res.data : [];
           more = !!(res && res.more);
           totalCount = typeof res.count === 'number' ? res.count : totalCount;
@@ -383,7 +352,7 @@ export default {
         return { items: allTop, count: totalCount };
       };
 
-      const keys = this.twikooKeysForUrl(url);
+      const keys = twikooKeysForUrl(url);
 
       // 兼容不同部署/迁移形态：Twikoo 的 url key 可能是相对路径，也可能是完整 URL
       const mergedTop = [];
@@ -421,27 +390,8 @@ export default {
       walk(nodes);
       return c;
     },
-    async twikooCommentGet({ url, before }) {
-      const payload = { event: 'COMMENT_GET', url };
-      if (before) payload.before = before;
-      const r = await fetch(this.twikooEnvId, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (!r.ok) {
-        let detail = '';
-        try {
-          detail = await r.text();
-        } catch (_) {
-          // ignore
-        }
-        throw new Error(`Twikoo 请求失败：${r.status}${detail ? ` ${detail}` : ''}`);
-      }
-      return await r.json();
-    },
     displayPath(u) {
-      const s = this.mapCommentPathToPagePath((u || '').toString());
+      const s = mapCommentPathToPagePath((u || '').toString());
       if (!s) return '未知页面';
       try {
         const parsed = new URL(s, window.location.origin);
