@@ -44,11 +44,3 @@ hm:
     cover-enabled: false
     access-key: <YOUR_VOLCENGINE_ACCESS_KEY>
     secret-key: <YOUR_VOLCENGINE_SECRET_KEY>
-
-  rabbitmq:
-    # 可选：默认 guest/guest，仅使用消息队列能力时需要关注
-    host: localhost
-    port: 5672
-    username: ${HM_RABBITMQ_USERNAME:guest}
-    password: ${HM_RABBITMQ_PASSWORD:guest}
-    virtual-host: ${HM_RABBITMQ_VHOST:/}

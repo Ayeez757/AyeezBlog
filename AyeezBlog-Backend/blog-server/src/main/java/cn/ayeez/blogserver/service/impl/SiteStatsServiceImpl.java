@@ -1,9 +1,9 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogpojo.dto.response.SiteTrafficHistoryPoint;
 import cn.ayeez.blogpojo.dto.response.SiteVisitStats;
 import cn.ayeez.blogserver.mapper.SiteStatsMapper;
-import cn.ayeez.blogserver.service.postServer.SiteStatsService;
+import cn.ayeez.blogserver.service.SiteStatsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,8 +1,8 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogpojo.entity.TalkSidebar;
 import cn.ayeez.blogserver.mapper.TalkSidebarMapper;
-import cn.ayeez.blogserver.service.postServer.TalkSidebarService;
+import cn.ayeez.blogserver.service.TalkSidebarService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

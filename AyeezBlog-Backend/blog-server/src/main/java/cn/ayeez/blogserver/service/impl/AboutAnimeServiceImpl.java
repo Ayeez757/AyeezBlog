@@ -1,9 +1,9 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.entity.AboutAnime;
 import cn.ayeez.blogserver.mapper.AboutAnimeMapper;
-import cn.ayeez.blogserver.service.postServer.AboutAnimeService;
+import cn.ayeez.blogserver.service.AboutAnimeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

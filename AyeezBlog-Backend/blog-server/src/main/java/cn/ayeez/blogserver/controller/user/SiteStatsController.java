@@ -2,7 +2,7 @@ package cn.ayeez.blogserver.controller.user;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.dto.response.SiteVisitStats;
-import cn.ayeez.blogserver.service.postServer.SiteStatsService;
+import cn.ayeez.blogserver.service.SiteStatsService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

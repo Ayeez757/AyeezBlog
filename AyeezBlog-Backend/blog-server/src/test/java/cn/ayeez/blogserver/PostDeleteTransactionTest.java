@@ -2,8 +2,8 @@ package cn.ayeez.blogserver;
 
 import cn.ayeez.blogserver.mapper.BlogPostTagMapper;
 import cn.ayeez.blogserver.mapper.PostMapper;
-import cn.ayeez.blogserver.service.postServer.Impl.PostServerImpl;
-import cn.ayeez.blogserver.service.postServer.PostService;
+import cn.ayeez.blogserver.service.impl.PostServiceImpl;
+import cn.ayeez.blogserver.service.PostService;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -61,7 +61,7 @@ class PostDeleteTransactionTest {
                 rolledBack.set(true);
             }
         };
-        var factory = new ProxyFactory(new PostServerImpl(posts, null, tags, null, null));
+        var factory = new ProxyFactory(new PostServiceImpl(posts, null, tags, null, null));
         factory.addAdvice(new TransactionInterceptor(transactions, new AnnotationTransactionAttributeSource()));
         var service = (PostService) factory.getProxy();
 

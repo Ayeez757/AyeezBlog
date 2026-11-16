@@ -2,7 +2,7 @@ package cn.ayeez.blogserver.controller.admin;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.entity.TalkSidebar;
-import cn.ayeez.blogserver.service.postServer.TalkSidebarService;
+import cn.ayeez.blogserver.service.TalkSidebarService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 

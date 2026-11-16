@@ -3,7 +3,7 @@ package cn.ayeez.blogserver.controller.admin;
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.entity.Album;
 import cn.ayeez.blogpojo.entity.AlbumPhoto;
-import cn.ayeez.blogserver.service.postServer.AlbumService;
+import cn.ayeez.blogserver.service.AlbumService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 

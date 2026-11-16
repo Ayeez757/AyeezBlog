@@ -1,4 +1,4 @@
-package cn.ayeez.blogserver.service.postServer;
+package cn.ayeez.blogserver.service;
 
 import cn.ayeez.blogpojo.dto.request.PostBody;
 import cn.ayeez.blogpojo.dto.request.PostQueryParam;

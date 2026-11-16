@@ -2,7 +2,7 @@ package cn.ayeez.blogserver.controller.user;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.entity.FriendLinkGroup;
-import cn.ayeez.blogserver.service.postServer.LinksService;
+import cn.ayeez.blogserver.service.LinksService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;

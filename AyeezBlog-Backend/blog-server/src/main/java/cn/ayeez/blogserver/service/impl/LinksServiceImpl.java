@@ -1,11 +1,11 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.entity.FriendLinkClass;
 import cn.ayeez.blogpojo.entity.FriendLinkGroup;
 import cn.ayeez.blogpojo.entity.Link;
 import cn.ayeez.blogserver.mapper.LinksMapper;
-import cn.ayeez.blogserver.service.postServer.LinksService;
+import cn.ayeez.blogserver.service.LinksService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

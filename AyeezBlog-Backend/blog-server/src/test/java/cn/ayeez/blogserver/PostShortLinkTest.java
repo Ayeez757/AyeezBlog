@@ -6,7 +6,7 @@ import cn.ayeez.blogserver.mapper.BlogPostTagMapper;
 import cn.ayeez.blogserver.mapper.PostMapper;
 import cn.ayeez.blogserver.service.TaxonomyService;
 import cn.ayeez.blogserver.service.ai.ArticleSummaryAiService;
-import cn.ayeez.blogserver.service.postServer.Impl.PostServerImpl;
+import cn.ayeez.blogserver.service.impl.PostServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 
@@ -53,7 +53,7 @@ class PostShortLinkTest {
         assertTrue(insertedIds.stream().allMatch(id -> id.matches("[0-9a-f]{6}")));
     }
 
-    private PostServerImpl serviceWithInsert(Consumer<PostBody> insert) {
+    private PostServiceImpl serviceWithInsert(Consumer<PostBody> insert) {
         PostMapper posts = (PostMapper) Proxy.newProxyInstance(PostMapper.class.getClassLoader(),
                 new Class<?>[]{PostMapper.class}, (proxy, method, args) -> {
                     assertEquals("add", method.getName());
@@ -70,6 +70,6 @@ class PostShortLinkTest {
             }
         };
         var summaries = new ArticleSummaryAiService(null, new ArticleSummaryAiProperties(), null);
-        return new PostServerImpl(posts, new TaxonomyService(null, null), tags, summaries, null);
+        return new PostServiceImpl(posts, new TaxonomyService(null, null), tags, summaries, null);
     }
 }

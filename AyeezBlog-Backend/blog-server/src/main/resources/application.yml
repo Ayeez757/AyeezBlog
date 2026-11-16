@@ -47,26 +47,6 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 100MB
-    # RabbitMQ 配置
-  rabbitmq:
-    host: ${hm.rabbitmq.host:localhost}
-    port: ${hm.rabbitmq.port:5672}
-    username: ${hm.rabbitmq.username:guest}
-    password: ${hm.rabbitmq.password:guest}
-    virtual-host: ${hm.rabbitmq.virtual-host:/}
-    listener:
-      simple:
-        acknowledge-mode: manual
-        concurrency: 3
-        max-concurrency: 10
-        prefetch: 50
-    template:
-      retry:
-        enabled: true
-        initial-interval: 1000
-        max-attempts: 3
-        max-interval: 10000
-        multiplier: 2.0
   # =========================
   # DeepSeek（OpenAI 兼容 API）
   # =========================

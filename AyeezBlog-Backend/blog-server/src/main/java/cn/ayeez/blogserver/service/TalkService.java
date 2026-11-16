@@ -1,4 +1,4 @@
-package cn.ayeez.blogserver.service.postServer;
+package cn.ayeez.blogserver.service;
 
 import cn.ayeez.blogpojo.dto.request.TalkQueryParam;
 import cn.ayeez.blogpojo.dto.response.PageResult;

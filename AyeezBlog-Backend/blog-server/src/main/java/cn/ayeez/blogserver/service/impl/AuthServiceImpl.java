@@ -1,10 +1,10 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogcommon.util.JwtRevocationStore;
 import cn.ayeez.blogpojo.bo.Auth;
 import cn.ayeez.blogpojo.dto.response.LoginInfo;
 import cn.ayeez.blogserver.mapper.AuthMapper;
-import cn.ayeez.blogserver.service.postServer.AuthService;
+import cn.ayeez.blogserver.service.AuthService;
 import cn.ayeez.blogcommon.util.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +17,7 @@ import java.util.Map;
 
 @Service
 @Slf4j
-public class AuthServerImpl implements AuthService {
+public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private AuthMapper authMapper;

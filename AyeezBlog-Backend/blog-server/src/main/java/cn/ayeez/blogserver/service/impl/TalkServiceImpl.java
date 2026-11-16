@@ -1,10 +1,10 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogpojo.dto.request.TalkQueryParam;
 import cn.ayeez.blogpojo.dto.response.PageResult;
 import cn.ayeez.blogpojo.entity.Talk;
 import cn.ayeez.blogserver.mapper.TalkMapper;
-import cn.ayeez.blogserver.service.postServer.TalkService;
+import cn.ayeez.blogserver.service.TalkService;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import lombok.extern.slf4j.Slf4j;

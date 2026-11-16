@@ -1,4 +1,4 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.dto.response.AlbumDetail;
@@ -6,7 +6,7 @@ import cn.ayeez.blogpojo.dto.response.AlbumSummary;
 import cn.ayeez.blogpojo.entity.Album;
 import cn.ayeez.blogpojo.entity.AlbumPhoto;
 import cn.ayeez.blogserver.mapper.AlbumMapper;
-import cn.ayeez.blogserver.service.postServer.AlbumService;
+import cn.ayeez.blogserver.service.AlbumService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

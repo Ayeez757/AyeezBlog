@@ -1,4 +1,4 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.dto.request.LogVersionBody;
@@ -7,7 +7,7 @@ import cn.ayeez.blogpojo.entity.BlogLogEntry;
 import cn.ayeez.blogpojo.entity.BlogLogVersion;
 import cn.ayeez.blogserver.mapper.BlogLogEntryMapper;
 import cn.ayeez.blogserver.mapper.BlogLogVersionMapper;
-import cn.ayeez.blogserver.service.postServer.LogService;
+import cn.ayeez.blogserver.service.LogService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

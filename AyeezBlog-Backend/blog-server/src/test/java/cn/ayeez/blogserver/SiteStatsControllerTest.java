@@ -1,7 +1,7 @@
 package cn.ayeez.blogserver;
 
 import cn.ayeez.blogserver.controller.user.SiteStatsController;
-import cn.ayeez.blogserver.service.postServer.SiteStatsService;
+import cn.ayeez.blogserver.service.SiteStatsService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
 

@@ -4,7 +4,7 @@ import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogcommon.util.LoginAttemptGuard;
 import cn.ayeez.blogpojo.bo.Auth;
 import cn.ayeez.blogpojo.dto.response.LoginInfo;
-import cn.ayeez.blogserver.service.postServer.AuthService;
+import cn.ayeez.blogserver.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;

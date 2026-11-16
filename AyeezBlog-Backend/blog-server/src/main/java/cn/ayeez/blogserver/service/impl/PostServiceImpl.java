@@ -1,4 +1,4 @@
-package cn.ayeez.blogserver.service.postServer.Impl;
+package cn.ayeez.blogserver.service.impl;
 
 import cn.ayeez.blogcommon.util.AbbrlinkUtil;
 import cn.ayeez.blogpojo.dto.request.PostBody;
@@ -11,7 +11,7 @@ import cn.ayeez.blogserver.runtime.RuntimeConfig;
 import cn.ayeez.blogserver.runtime.RuntimeConfigManager;
 import cn.ayeez.blogserver.service.TaxonomyService;
 import cn.ayeez.blogserver.service.ai.ArticleSummaryAiService;
-import cn.ayeez.blogserver.service.postServer.PostService;
+import cn.ayeez.blogserver.service.PostService;
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
 import lombok.RequiredArgsConstructor;
@@ -27,7 +27,7 @@ import java.util.Set;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class PostServerImpl implements PostService {
+public class PostServiceImpl implements PostService {
 
     private final PostMapper postMapper;
     private final TaxonomyService taxonomyService;

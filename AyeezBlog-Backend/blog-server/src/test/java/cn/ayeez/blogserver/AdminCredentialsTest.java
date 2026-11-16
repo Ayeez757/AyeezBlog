@@ -2,7 +2,7 @@ package cn.ayeez.blogserver;
 
 import cn.ayeez.blogcommon.util.JwtUtil;
 import cn.ayeez.blogpojo.bo.Auth;
-import cn.ayeez.blogserver.service.postServer.Impl.AuthServerImpl;
+import cn.ayeez.blogserver.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -34,7 +34,7 @@ class AdminCredentialsTest {
         Auth auth = new Auth();
         auth.setUsername(" Admin ");
         auth.setPassword("admin");
-        assertNull(new AuthServerImpl().login(auth));
+        assertNull(new AuthServiceImpl().login(auth));
     }
 
     @Test
@@ -42,6 +42,6 @@ class AdminCredentialsTest {
         Auth auth = new Auth();
         auth.setUsername("editor");
         auth.setPassword("密".repeat(25));
-        assertNull(new AuthServerImpl().login(auth));
+        assertNull(new AuthServiceImpl().login(auth));
     }
 }
