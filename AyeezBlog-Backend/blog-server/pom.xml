@@ -103,6 +103,17 @@
             </resource>
         </resources>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <!-- 增量打包时，旧的 target/classes 也可能残留私有配置。 -->
+                        <exclude>application-local.yml</exclude>
+                        <exclude>application-local-secret.yml</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
             <!--  打包插件 -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>

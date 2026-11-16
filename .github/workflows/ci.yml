@@ -1,0 +1,38 @@
+name: 基础检查
+
+on:
+  pull_request:
+    branches: [master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: 后端测试
+        working-directory: AyeezBlog-Backend
+        run: mvn -B -ntp test
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            AyeezBlog-Frontend/package-lock.json
+            AyeezBlog-AdminPanel/package-lock.json
+      - name: 前台测试和构建
+        working-directory: AyeezBlog-Frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: 管理端构建
+        working-directory: AyeezBlog-AdminPanel
+        run: |
+          npm ci
+          npm run build
