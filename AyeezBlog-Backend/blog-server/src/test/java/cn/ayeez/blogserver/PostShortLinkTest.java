@@ -4,6 +4,7 @@ import cn.ayeez.blogpojo.dto.request.PostBody;
 import cn.ayeez.blogserver.config.ArticleSummaryAiProperties;
 import cn.ayeez.blogserver.mapper.BlogPostTagMapper;
 import cn.ayeez.blogserver.mapper.PostMapper;
+import cn.ayeez.blogserver.service.TaxonomyService;
 import cn.ayeez.blogserver.service.ai.ArticleSummaryAiService;
 import cn.ayeez.blogserver.service.postServer.Impl.PostServerImpl;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,6 @@ class PostShortLinkTest {
             }
         };
         var summaries = new ArticleSummaryAiService(null, new ArticleSummaryAiProperties(), null);
-        return new PostServerImpl(posts, null, null, tags, summaries, null);
+        return new PostServerImpl(posts, new TaxonomyService(null, null), tags, summaries, null);
     }
 }

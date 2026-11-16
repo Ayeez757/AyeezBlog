@@ -5,14 +5,11 @@ import cn.ayeez.blogpojo.dto.request.PostBody;
 import cn.ayeez.blogpojo.dto.request.PostQueryParam;
 import cn.ayeez.blogpojo.dto.response.PageResult;
 import cn.ayeez.blogpojo.entity.Post;
-import cn.ayeez.blogpojo.entity.BlogCategory;
-import cn.ayeez.blogpojo.entity.BlogTag;
-import cn.ayeez.blogserver.mapper.BlogCategoryMapper;
 import cn.ayeez.blogserver.mapper.BlogPostTagMapper;
-import cn.ayeez.blogserver.mapper.BlogTagMapper;
 import cn.ayeez.blogserver.mapper.PostMapper;
 import cn.ayeez.blogserver.runtime.RuntimeConfig;
 import cn.ayeez.blogserver.runtime.RuntimeConfigManager;
+import cn.ayeez.blogserver.service.TaxonomyService;
 import cn.ayeez.blogserver.service.ai.ArticleSummaryAiService;
 import cn.ayeez.blogserver.service.postServer.PostService;
 import com.github.pagehelper.Page;
@@ -23,7 +20,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -31,8 +30,7 @@ import java.util.List;
 public class PostServerImpl implements PostService {
 
     private final PostMapper postMapper;
-    private final BlogCategoryMapper blogCategoryMapper;
-    private final BlogTagMapper blogTagMapper;
+    private final TaxonomyService taxonomyService;
     private final BlogPostTagMapper blogPostTagMapper;
     private final ArticleSummaryAiService articleSummaryAiService;
     private final RuntimeConfigManager runtimeConfigManager;
@@ -110,7 +108,7 @@ public class PostServerImpl implements PostService {
         normalizeCardBadges(postBody);
         articleSummaryAiService.fillDescriptionIfBlank(postBody);
         // 1. 解析并落库分类，得到最终 categoryId
-        Long categoryId = resolveCategoryId(postBody.getCategories());
+        Long categoryId = taxonomyService.resolveCategoryPath(postBody.getCategories());
         postBody.setCategoryId(categoryId);
 
         // 2. 指定短链时直接插入，由主键约束判定是否被占用。
@@ -157,7 +155,7 @@ public class PostServerImpl implements PostService {
         articleSummaryAiService.fillDescriptionIfBlank(postBody);
 
         // 1. 更新分类
-        Long categoryId = resolveCategoryId(postBody.getCategories());
+        Long categoryId = taxonomyService.resolveCategoryPath(postBody.getCategories());
         postBody.setCategoryId(categoryId);
 
         // 2. 更新文章主体
@@ -173,45 +171,11 @@ public class PostServerImpl implements PostService {
      * @param id 文章 ID
      */
     @Override
+    @Transactional
     public void delete(String id) {
-        // 先删除标签关联，再删除文章
+        // 标签关联和文章一起回滚，兼容未配置级联删除的旧库。
         blogPostTagMapper.deleteByPostId(id);
         postMapper.delete(id);
-    }
-
-    /**
-     * 解析分类路径（categories）为最终的分类ID：
-     *  - 按顺序依次解析/创建 parent_id + name
-     *  - 返回最后一个（叶子节点）的 ID
-     *
-     * @param categories 分类路径名称集合
-     * @return 叶子分类 ID，若为空则返回 null
-     */
-    private Long resolveCategoryId(java.util.List<String> categories) {
-        if (categories == null || categories.isEmpty()) {
-            return null;
-        }
-        Long parentId = null;
-        Long currentId = null;
-        for (String rawName : categories) {
-            if (rawName == null) continue;
-            String name = rawName.trim();
-            if (name.isEmpty()) continue;
-
-            BlogCategory existing = blogCategoryMapper.findByParentAndName(parentId, name);
-            if (existing == null) {
-                BlogCategory cat = new BlogCategory();
-                cat.setParentId(parentId);
-                cat.setName(name);
-                cat.setSort(0);
-                blogCategoryMapper.insert(cat);
-                currentId = cat.getId();
-            } else {
-                currentId = existing.getId();
-            }
-            parentId = currentId;
-        }
-        return currentId;
     }
 
     /**
@@ -235,25 +199,16 @@ public class PostServerImpl implements PostService {
             return;
         }
 
-        java.util.List<Long> tagIds = new java.util.ArrayList<>();
-        for (String rawName : tagNames) {
-            if (rawName == null) continue;
-            String name = rawName.trim();
-            if (name.isEmpty()) continue;
-
-            BlogTag tag = blogTagMapper.findByName(name);
-            if (tag == null) {
-                tag = new BlogTag();
-                tag.setName(name);
-                blogTagMapper.insert(tag);
-            }
-            if (tag.getId() != null) {
-                tagIds.add(tag.getId());
+        Set<Long> tagIds = new LinkedHashSet<>();
+        for (String name : tagNames) {
+            Long id = taxonomyService.resolveTagId(name);
+            if (id != null) {
+                tagIds.add(id);
             }
         }
 
         if (!tagIds.isEmpty()) {
-            blogPostTagMapper.insertBatch(postId, tagIds);
+            blogPostTagMapper.insertBatch(postId, List.copyOf(tagIds));
         }
     }
 
@@ -277,19 +232,4 @@ public class PostServerImpl implements PostService {
             postBody.setWater(false);
         }
     }
-
-//    @Override
-//    public void update(PostBody postBody) {
-//        if (postBody == null || postBody.getId() == null || postBody.getId().isEmpty()) {
-//            throw new RuntimeException("文章ID不能为空");
-//        }
-//        if (postMapper.get(postBody.getId()) == null) {
-//            throw new RuntimeException("文章不存在，无法更新");
-//        }
-//        postMapper.update(postBody);
-//    }
 }
-
-
-
-
