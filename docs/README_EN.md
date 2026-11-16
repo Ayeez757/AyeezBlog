@@ -16,7 +16,7 @@ Progress demo: https://dev-blog.ayeez.cn
   <a href="https://github.com/ayeez757/AyeezBlog/blob/master/LICENSE">
     <img alt="License" src="https://img.shields.io/github/license/ayeez757/AyeezBlog">
   </a>
-  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-3.2.0-6DB33F?logo=spring">
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-4.0.9-6DB33F?logo=spring">
   <img alt="Java" src="https://img.shields.io/badge/Java-21-007396?logo=java">
 </p>
 
@@ -48,7 +48,7 @@ Core page features:
 | --- | --- | --- |
 | **Frontend** | Vue 3 + Vite + Vue Router + Axios | Public-facing site |
 | **Admin Panel** | Vue 3 + Element Plus + ECharts | Admin management UI |
-| **Backend** | Java 21 + Spring Boot 3.2.0 + Spring Security + JWT + MyBatis + Spring AI (optional DeepSeek) + Redis | Business logic and APIs |
+| **Backend** | Java 21 + Spring Boot 4.0.9 + JWT + BCrypt + MyBatis + Spring AI (optional DeepSeek) | Business logic and APIs |
 | **Database** | MySQL | Persistent storage |
 | **Deployment** | Docker + Docker Compose + Nginx | Containerized deployment and reverse proxy |
 | **CI/CD** | GitHub Actions | Automated testing and builds |
@@ -81,10 +81,10 @@ Core page features:
 ### Backend Capabilities
 - **Post API suite**: Public post list/detail APIs + full admin post CRUD APIs
 - **Category and tag API suite**: Full CRUD for categories and tags, plus "posts by category" and "posts by tag" query APIs
-- **Authentication and security**: Admin login/token response, with baseline security via Spring Security + JWT + token filter
+- **Authentication and security**: Admin login/token response, with baseline security via JWT + BCrypt + token filter
 - **Unified response structure**: `Result` for standard API responses and `PageResult` for paginated data
 - **Data validity and transactions**: Basic null/duplicate validation for category/tag writes, with transaction guarantees for consistency
-- **Backend infrastructure**: CORS support, MyBatis + Mapper XML data access, and Redis cache integration
+- **Backend infrastructure**: CORS support, MyBatis + Mapper XML data access
 - **AI and Spring AI**: `spring-ai-starter-model-openai` calls DeepSeek via the OpenAI-compatible endpoint (`https://api.deepseek.com`) to generate post descriptions; admin `POST /admin/ai/article-description`; optional hook on post create/update when description is blank
 - **AI cover (Jimeng)**: Volcengine visual text-to-image, download image bytes, server-side upload to Qiniu; admin `POST /admin/ai/article-cover` returns persistent `coverUrl`
 
@@ -94,8 +94,8 @@ Core page features:
 
 - **Client**: Browser accesses services via HTTP/HTTPS.
 - **Nginx**: Serves static files and proxies API requests.
-- **Backend**: Spring Boot provides RESTful APIs and connects to MySQL/Redis.
-- **Database**: MySQL stores data, Redis caches hot data.
+- **Backend**: Spring Boot provides RESTful APIs and connects to MySQL.
+- **Database**: MySQL stores blog data.
 - **Storage**: Static assets can be stored locally or in cloud object storage.
 
 ---
@@ -104,7 +104,7 @@ Core page features:
 
 ### Requirements
 - **Node.js** 22.12+
-- **JDK** 17+ (21 recommended)
+- **JDK** 21+
 - **Maven** 3.6+
 - **MySQL** 8.0+
 - **Git**

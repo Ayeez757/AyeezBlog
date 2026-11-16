@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -44,6 +45,9 @@ public class AuthServerImpl implements AuthService {
         String rawPassword = auth.getPassword();
         // 旧库可能仍保留初始化账号，公开的默认口令一律拒绝。
         if ("admin".equals(rawPassword)) {
+            return null;
+        }
+        if (rawPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
             return null;
         }
         cn.ayeez.blogpojo.po.Auth user = authMapper.findByUsername(auth.getUsername().trim());

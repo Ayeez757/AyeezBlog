@@ -20,7 +20,7 @@
   </a>
   <a href="https://github.com/ayeez757/AyeezBlog/blob/master/LICENSE"><img alt="许可证" src="https://img.shields.io/github/license/ayeez757/AyeezBlog"></a>
   <!-- Spring Boot 版本（从 parent.version 手动获取） -->
-  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-3.2.0-6DB33F?logo=spring">
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-4.0.9-6DB33F?logo=spring">
   <!-- Java 版本（从 properties.java.version 手动获取） -->
   <img alt="Java" src="https://img.shields.io/badge/Java-21-007396?logo=java">
 </p>
@@ -56,7 +56,7 @@
 | --------------- | ------------------------------------------------------------------------- | ---------- |
 | **前端**          | Vue 3 + Vite + Vue Router + Axios                                         | 前台展示界面     |
 | **管理端**         | Vue 3 + Element Plus + ECharts                                            | 后台管理界面     |
-| **后端**          | Java 21 + Spring Boot 3.2.0 + Spring Security + JWT + MyBatis + Spring AI（可选 DeepSeek）+ Redis | 业务逻辑与数据接口  |
+| **后端**          | Java 21 + Spring Boot 4.0.9 + JWT + BCrypt + MyBatis + Spring AI（可选 DeepSeek） | 业务逻辑与数据接口  |
 | **数据库**         | MySQL                                                                     | 持久化存储      |
 | **部署**          | Docker + Docker Compose + Nginx                                           | 容器化部署，反向代理 |
 | **服务器（当前实际部署）** | ubantu22.04                                                               | 服务器系统      |
@@ -92,7 +92,7 @@
 
 - **文章接口体系**：公共文章列表/详情接口 + 管理端文章增删改查完整接口
 - **分类与标签接口体系**：分类与标签均支持增删改查，并提供分类下文章查询、标签下文章查询接口
-- **认证与安全**：管理员登录认证并返回登录信息/token，基于 Spring Security + JWT + Token 过滤器实现安全基础能力
+- **认证与安全**：管理员登录认证并返回登录信息/token，基于 JWT + BCrypt + Token 过滤器实现安全基础能力
 - **统一数据返回**：`Result` 统一响应结构与 `PageResult` 标准分页结构
 - **数据有效性与事务**：分类/标签写操作含基础参数判空与重名校验，并通过事务保证写入一致性
 - **后端基础设施**：CORS 跨域支持、MyBatis + Mapper XML 数据访问
@@ -105,8 +105,8 @@
 
 - **客户端**：浏览器通过 HTTP/HTTPS 访问 Nginx。
 - **Nginx**：分发静态资源，代理 API 请求到后端容器，支持 Gzip 压缩和 SSL 终止。
-- **后端服务**：Spring Boot 应用提供 RESTful API，连接 MySQL 和 Redis。
-- **数据库**：MySQL 存储业务数据，Redis 缓存热点数据（如文章详情、用户会话）。
+- **后端服务**：Spring Boot 应用提供 RESTful API，连接 MySQL。
+- **数据库**：MySQL 存储业务数据。
 - **文件存储**：图片等静态资源可存储在本地或云对象存储。
 
 ---
@@ -121,7 +121,7 @@
 
 - **Node.js** 22.12+
 
-- **JDK** 17+（推荐 21）
+- **JDK** 21+
 
 - **Maven** 3.6+
 

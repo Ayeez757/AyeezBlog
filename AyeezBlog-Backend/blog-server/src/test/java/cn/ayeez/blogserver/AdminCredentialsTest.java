@@ -36,4 +36,12 @@ class AdminCredentialsTest {
         auth.setPassword("admin");
         assertNull(new AuthServerImpl().login(auth));
     }
+
+    @Test
+    void rejectsPasswordsThatExceedBcryptByteLimit() {
+        Auth auth = new Auth();
+        auth.setUsername("editor");
+        auth.setPassword("密".repeat(25));
+        assertNull(new AuthServerImpl().login(auth));
+    }
 }
