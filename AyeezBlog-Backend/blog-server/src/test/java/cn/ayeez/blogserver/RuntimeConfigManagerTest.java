@@ -36,6 +36,10 @@ class RuntimeConfigManagerTest {
             assertFalse(manager.reload());
             assertSame(initial, manager.getSnapshot());
 
+            Files.writeString(file, "postPageSizes: 25\n");
+            assertFalse(manager.reload());
+            assertSame(initial, manager.getSnapshot());
+
             Files.writeString(file, "postPageSize: 25\n");
             assertTrue(manager.reload());
             assertEquals(25, manager.getCurrent().getPostPageSize());

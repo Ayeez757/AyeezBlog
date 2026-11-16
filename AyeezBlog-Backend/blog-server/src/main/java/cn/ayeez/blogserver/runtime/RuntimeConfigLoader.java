@@ -1,6 +1,8 @@
 package cn.ayeez.blogserver.runtime;
 
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
@@ -45,7 +47,9 @@ public class RuntimeConfigLoader {
 
     private static final String RUNTIME_CONFIG_NAME = "runtime-config.yml";
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
 
     /**
      * 加载配置并在返回前完成业务级校验。
