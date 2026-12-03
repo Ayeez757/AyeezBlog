@@ -34,9 +34,6 @@ export const request = async (method, url, data = null) => {
 // 封装具体的 API 接口
 // 后端统一前缀：/api
 export const fetchLogs = () => request('GET', '/api/logs');
-export const createLog = (logData) => request('POST', '/api/logs', logData);
-export const updateLog = (id, logData) => request('PUT', `/api/logs/${id}`, logData);
-export const deleteLog = (id) => request('DELETE', `/api/logs/${id}`);
 
 // 获取文章列表（支持分页）
 export const fetchPosts = (
@@ -54,9 +51,24 @@ export const fetchPosts = (
   return request('GET', `/api/post/list?${params.toString()}`);
 };
 
+// 归档和评论聚合按服务端实际页大小读取，兼容严格模式。
+export const fetchAllPosts = async () => {
+  const posts = [];
+  for (let page = 1; ; page++) {
+    const { data } = await fetchPosts(page, 50);
+    if (!Array.isArray(data?.rows) || !Number.isSafeInteger(data.total) || !Number.isInteger(data.pageSize) || data.pageSize < 1) {
+      throw new Error('文章分页响应格式错误');
+    }
+    posts.push(...data.rows);
+    if (!data.rows.length || page * data.pageSize >= data.total) {
+      return posts;
+    }
+  }
+};
+
 // 获取单篇文章的 API（调用后端接口）
 export const fetchPostById = (id) => {
-  return request('GET', `/api/post/get?id=${id}`); // 调用后端接口
+  return request('GET', `/api/post/get?${new URLSearchParams({ id })}`);
 };
 
 // 获取站点统计（PV/UV）

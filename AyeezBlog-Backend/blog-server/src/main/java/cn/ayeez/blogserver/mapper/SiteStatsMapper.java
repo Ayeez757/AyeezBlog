@@ -15,12 +15,10 @@ public interface SiteStatsMapper {
 
     int increasePageViews();
 
-    int insertVisitor(@Param("visitorKey") String visitorKey,
-                      @Param("ipAddress") String ipAddress,
-                      @Param("userAgent") String userAgent,
-                      @Param("visitPath") String visitPath);
-
-    int touchVisitor(@Param("visitorKey") String visitorKey);
+    void upsertVisitor(@Param("visitorKey") String visitorKey,
+                       @Param("ipAddress") String ipAddress,
+                       @Param("userAgent") String userAgent,
+                       @Param("visitPath") String visitPath);
 
     SiteVisitStats getStats();
 

@@ -5,9 +5,10 @@ import cn.ayeez.blogpojo.dto.request.PostBody;
 import cn.ayeez.blogpojo.dto.request.PostQueryParam;
 import cn.ayeez.blogpojo.dto.response.PageResult;
 import cn.ayeez.blogpojo.entity.Post;
-import cn.ayeez.blogserver.service.postServer.PostService;
+import cn.ayeez.blogserver.service.PostService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -43,10 +44,15 @@ public class AdminPostController {
      *   }
      */
     @PostMapping("/add")
-    public Result add(@RequestBody PostBody postBody){
-        log.info("添加文章，参数：{}",postBody);
-        postServer.add(postBody);
-        return Result.success();
+    public Result add(@RequestBody PostBody postBody) {
+        try {
+            postServer.add(postBody);
+            return Result.success();
+        } catch (DuplicateKeyException e) {
+            return Result.error(409, "短链接或分类标签已被占用，请检查后重试");
+        } catch (IllegalArgumentException e) {
+            return Result.error(400, e.getMessage());
+        }
     }
 
 
@@ -101,7 +107,6 @@ public class AdminPostController {
      */
     @PutMapping("/update")
     public Result update(@RequestBody PostBody postBody) {
-        log.info("更新文章，参数：{}", postBody);
         postServer.update(postBody);
         return Result.success();
     }

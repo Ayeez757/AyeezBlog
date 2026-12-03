@@ -4,7 +4,7 @@ import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.dto.response.SiteTrafficDashboard;
 import cn.ayeez.blogpojo.dto.response.SiteTrafficHistoryPoint;
 import cn.ayeez.blogpojo.dto.response.SiteVisitStats;
-import cn.ayeez.blogserver.service.postServer.SiteStatsService;
+import cn.ayeez.blogserver.service.SiteStatsService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;

@@ -1,0 +1,36 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ayeezblog-mysql-perf-local
+    environment:
+      MYSQL_ROOT_PASSWORD: change_me
+      MYSQL_DATABASE: ayeezblog
+      TZ: Asia/Shanghai
+    command: --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - ../db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  backend:
+    build:
+      context: ../AyeezBlog-Backend
+      dockerfile: ../performance/Dockerfile.backend
+    image: ayeezblog-backend:perf-local
+    container_name: ayeezblog-backend-perf-local
+    depends_on:
+      - mysql
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # Keep dev for env var mapping (hm.db.*), add perf-local for load-test tuning.
+      SPRING_PROFILES_ACTIVE: dev,perf-local
+      RUNTIME_CONFIG_PATH: /app/config/runtime-config.yml
+      HM_DB_HOST: mysql
+      HM_DB_USER: root
+      HM_DB_PASSWORD: change_me
+      HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY:?请先设置压测专用 JWT 密钥}
+      # Recommended: keep heap below container memory
+      JAVA_TOOL_OPTIONS: -Xms3g -Xmx3g
+    mem_limit: 4g
+    cpus: 2.0
+    volumes:
+      - ../AyeezBlog-Backend/blog-server/src/main/resources/runtime-config.yml:/app/config/runtime-config.yml:ro

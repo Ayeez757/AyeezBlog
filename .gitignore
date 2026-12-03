@@ -12,6 +12,8 @@ performance/jmeter/**/*.csv
 
 # Local secrets (never commit)
 AyeezBlog-Backend/blog-server/.env.local
+AyeezBlog-Backend/blog-server/application-local.yml
 AyeezBlog-Backend/blog-server/src/main/resources/application-local-secret.yml
 **/.jwt-secret
+**/admin-sessions/
 deploy/prod/.env

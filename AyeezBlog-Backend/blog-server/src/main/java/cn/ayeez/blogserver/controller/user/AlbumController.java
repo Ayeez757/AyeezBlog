@@ -2,7 +2,7 @@ package cn.ayeez.blogserver.controller.user;
 
 import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.dto.response.AlbumDetail;
-import cn.ayeez.blogserver.service.postServer.AlbumService;
+import cn.ayeez.blogserver.service.AlbumService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;

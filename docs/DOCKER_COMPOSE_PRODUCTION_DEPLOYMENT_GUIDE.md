@@ -52,8 +52,16 @@ MYSQL_VOLUME_NAME=ayeezblog_mysql_data
 MYSQL_ROOT_PASSWORD=your_strong_password
 HM_DB_USER=blog_user
 HM_DB_PASSWORD=your_app_password
-HM_JWT_SECRET_KEY=your_random_secret
+HM_JWT_SECRET_KEY=your_random_key_at_least_32_bytes
+# Match only the Nginx address on the backend network.
+HM_TRUSTED_PROXY_PATTERN='(?!)'
 ```
+
+In the API proxy location, set `proxy_set_header X-Real-IP $remote_addr;`. The production workflow sets `HM_TRUSTED_PROXY_PATTERN` to the current Nginx address on the Docker network. Set the same exact address when deploying manually. Keep the `admin_sessions` volume across backend replacements so logout remains effective.
+
+Keep `include /etc/nginx/conf.d/*.conf;` in the `http` block. Compose mounts an access statistics rate limit of three requests per second per address, with a burst of 15.
+
+To enable AI article summaries, set `DEEPSEEK_API_KEY` and `DEEPSEEK_SUMMARY_ENABLED=true`. GitHub Actions reads the key from a repository secret and the toggle from a repository variable.
 
 Create external network and volumes on first deploy:
 
@@ -73,17 +81,16 @@ docker compose -f deploy/prod/docker-compose.yml --env-file deploy/prod/.env ps
 
 ## 5. Initialize database (first deploy only)
 
-```bash
-docker exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS ayeezblog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"'
-docker exec -i mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" ayeezblog' < "AyeezBlog建表.sql"
-```
+On a fresh data volume, MySQL creates the database and application user and imports `db/schema.sql`. For an existing database, apply the relevant scripts in `db/migrations/`.
+
+To create an administrator, follow the [database initialization steps](../README.md#2-初始化数据库).
 
 ## 6. Validate deployment
 
 ```bash
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 curl -I http://127.0.0.1
-curl -I http://127.0.0.1:8080
+curl -fsS http://127.0.0.1:8080/logs/current
 ```
 
 Expected containers include:

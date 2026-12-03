@@ -20,7 +20,7 @@
   </a>
   <a href="https://github.com/ayeez757/AyeezBlog/blob/master/LICENSE"><img alt="许可证" src="https://img.shields.io/github/license/ayeez757/AyeezBlog"></a>
   <!-- Spring Boot 版本（从 parent.version 手动获取） -->
-  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-3.2.0-6DB33F?logo=spring">
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-4.0.9-6DB33F?logo=spring">
   <!-- Java 版本（从 properties.java.version 手动获取） -->
   <img alt="Java" src="https://img.shields.io/badge/Java-21-007396?logo=java">
 </p>
@@ -56,7 +56,7 @@
 | --------------- | ------------------------------------------------------------------------- | ---------- |
 | **前端**          | Vue 3 + Vite + Vue Router + Axios                                         | 前台展示界面     |
 | **管理端**         | Vue 3 + Element Plus + ECharts                                            | 后台管理界面     |
-| **后端**          | Java 21 + Spring Boot 3.2.0 + Spring Security + JWT + MyBatis + Spring AI（可选 DeepSeek）+ Redis | 业务逻辑与数据接口  |
+| **后端**          | Java 21 + Spring Boot 4.0.9 + JWT + BCrypt + MyBatis + Spring AI（可选 DeepSeek） | 业务逻辑与数据接口  |
 | **数据库**         | MySQL                                                                     | 持久化存储      |
 | **部署**          | Docker + Docker Compose + Nginx                                           | 容器化部署，反向代理 |
 | **服务器（当前实际部署）** | ubantu22.04                                                               | 服务器系统      |
@@ -92,7 +92,7 @@
 
 - **文章接口体系**：公共文章列表/详情接口 + 管理端文章增删改查完整接口
 - **分类与标签接口体系**：分类与标签均支持增删改查，并提供分类下文章查询、标签下文章查询接口
-- **认证与安全**：管理员登录认证并返回登录信息/token，基于 Spring Security + JWT + Token 过滤器实现安全基础能力
+- **认证与安全**：管理员登录认证并返回登录信息/token，基于 JWT + BCrypt + Token 过滤器实现安全基础能力
 - **统一数据返回**：`Result` 统一响应结构与 `PageResult` 标准分页结构
 - **数据有效性与事务**：分类/标签写操作含基础参数判空与重名校验，并通过事务保证写入一致性
 - **后端基础设施**：CORS 跨域支持、MyBatis + Mapper XML 数据访问
@@ -105,8 +105,8 @@
 
 - **客户端**：浏览器通过 HTTP/HTTPS 访问 Nginx。
 - **Nginx**：分发静态资源，代理 API 请求到后端容器，支持 Gzip 压缩和 SSL 终止。
-- **后端服务**：Spring Boot 应用提供 RESTful API，连接 MySQL 和 Redis。
-- **数据库**：MySQL 存储业务数据，Redis 缓存热点数据（如文章详情、用户会话）。
+- **后端服务**：Spring Boot 应用提供 RESTful API，连接 MySQL。
+- **数据库**：MySQL 存储业务数据。
 - **文件存储**：图片等静态资源可存储在本地或云对象存储。
 
 ---
@@ -119,9 +119,9 @@
 
   
 
-- **Node.js** 18+
+- **Node.js** 22.12+
 
-- **JDK** 17+（推荐 21）
+- **JDK** 21+
 
 - **Maven** 3.6+
 
@@ -159,8 +159,16 @@ cd AyeezBlog
 
 - 创建数据库：`ayeezblog`（字符集建议 `utf8mb4`）。
 
-- 执行项目根目录建表脚本：`AyeezBlog建表.sql`。
+- 执行建表脚本 [db/schema.sql](./db/schema.sql)。
 
+需要登录管理端时，先用 `htpasswd -nBC 12 admin` 交互生成自己的 BCrypt 哈希。将输出中 `admin:` 后的部分填入下方 SQL，在 `ayeezblog` 库执行一次。
+
+```sql
+INSERT INTO `user` (username, password, role, status)
+VALUES ('admin', '<BCrypt 哈希>', 1, 1);
+```
+
+旧库可先执行 [禁用默认管理员脚本](./db/migrations/disable-default-admin.sql)。为现有账号设置新的 BCrypt 哈希，再恢复 `status=1`。部署前轮换仍有效的历史数据库凭据及 JWT 密钥。轮换 JWT 后，管理员需要重新登录。
   
 
 #### 3. 启动后端（blog-server）
@@ -170,8 +178,7 @@ cd AyeezBlog
 推荐先复制本地示例配置文件（已提供占位符与注释）：
 
 ```powershell
-cd AyeezBlog-Backend/blog-server/src/main/resources
-Copy-Item application-local.example.yml application-local.yml
+Copy-Item AyeezBlog-Backend/blog-server/src/main/resources/application-local.example.yml AyeezBlog-Backend/blog-server/application-local.yml
 ```
 
 然后编辑 `application-local.yml`，至少填好以下必填项：
@@ -179,21 +186,18 @@ Copy-Item application-local.example.yml application-local.yml
 - `hm.db.host`
 - `hm.db.username`
 - `hm.db.password`
+- `hm.jwt.secret-key`（至少 32 字节的随机密钥，例如用 `openssl rand -hex 32` 生成）
 
-这个本地文件会被 `application.yml` 自动导入（`spring.config.import`），适合放本机私有配置，不需要提交到 Git。
+从 `blog-server` 目录启动时，应用会读取此文件。将旧版放在 `src/main/resources` 的私有配置迁到这里。
 
-你可以三选一：
-
-- **方式 A**：通过环境变量配置数据库连接（默认启动方式，读取 `application.yml`）
+也可以通过环境变量提供配置。
 
 ```powershell
 $env:HM_DB_HOST="localhost"
 $env:HM_DB_USERNAME="root"
 $env:HM_DB_PASSWORD="你的数据库密码"
+$env:HM_JWT_SECRET_KEY="你的随机 JWT 密钥"
 ```
-
-- **方式 B**：直接修改 `AyeezBlog-Backend/blog-server/src/main/resources/application.yml`，把 `hm.db.host / hm.db.username / hm.db.password` 填成你的本地配置。
-- **方式 C（推荐）**：修改你刚复制出来的 `application-local.yml`（推荐，不污染主配置文件，便于版本管理）。
 
 补充说明（避免“到底用哪个配置文件”的混淆）：
 
@@ -265,9 +269,7 @@ npm run dev
 - 管理端在 `vite.config.js` 中固定了 `5173`，而前台 Vite 默认也会用 `5173`，**两者同时启动会端口冲突**。
 - 建议同时运行时把 **前台** 换端口（例如 `npm run dev -- --port 5174`），或把管理端 `vite.config.js` 的 `server.port` 改成其他端口。
 
-默认用户：admin
-
-密码：admin
+使用初始化数据库时创建的管理员账号登录。
   
   
 ---
@@ -299,16 +301,16 @@ npm run dev
 | 文件 | 场景 | 作用 |
 | --- | --- | --- |
 | `AyeezBlog-Backend/blog-server/src/main/resources/runtime-config.yml` | 本地开发 | 本地运行时热重载配置文件（IDE / `mvn spring-boot:run` 常用） |
-| `deploy/prod/runtime-config.yml` | Docker 线上 | 线上外置热重载配置文件，挂载到容器 `/app/config/runtime-config.yml` |
+| `deploy/prod/runtime/runtime-config.yml` | Docker 线上 | 通过目录挂载提供容器内的 `/app/config/runtime-config.yml` |
 | `deploy/prod/.env` | Docker 线上 | Compose 运行时环境变量（数据库、密钥、`RUNTIME_CONFIG_PATH` 等） |
 | `deploy/prod/docker-compose.yml` | Docker 线上 | 定义容器编排、runtime-config 文件挂载、后端环境变量注入 |
-| `.github/workflows/cicd-deploy.yml` | CI/CD | 仅改 runtime-config 时只同步文件并调用重载接口，不重启后端容器 |
+| `.github/workflows/cicd-deploy.yml` | CI/CD | 仅更新运行时配置时，原子替换文件并核对应用返回的摘要 |
 
 说明：
 
 - 后端优先读取 `-Druntime.config.path`，其次读取 `RUNTIME_CONFIG_PATH`；
 - Docker 推荐固定使用 `RUNTIME_CONFIG_PATH=/app/config/runtime-config.yml`；
-- 若只变更 `deploy/prod/runtime-config.yml`，CI/CD 会执行“上传配置 + 调用重载接口”而非 `compose up`。
+- 同时修改 Compose 或后端代码时，CI/CD 走整栈部署。
 
 
 
@@ -324,9 +326,9 @@ npm run dev
 
 热重载配置文件（Docker）：
 
-- 线上 compose 默认挂载 `deploy/prod/runtime-config.yml` 到容器内 `/app/config/runtime-config.yml`；
+- 线上 Compose 将 `deploy/prod/runtime/` 只读挂载到容器内 `/app/config/`；
 - 后端通过环境变量 `RUNTIME_CONFIG_PATH=/app/config/runtime-config.yml` 读取并监听该文件；
-- 修改 `deploy/prod/runtime-config.yml` 后，容器内可自动触发配置热重载（无需重启后端进程）。
+- 保存 `deploy/prod/runtime/runtime-config.yml` 后，应用自动重新读取配置。
 
 该文档包含从 0 到 1 的完整步骤：
 

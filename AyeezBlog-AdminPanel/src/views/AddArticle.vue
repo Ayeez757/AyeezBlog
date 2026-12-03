@@ -127,7 +127,7 @@
         <h2 class="article-panel__title">发布与展示</h2>
         <el-form :model="form" label-position="top" class="article-form">
           <el-form-item label="短链接（abbrlink）">
-            <el-input v-model="form.abbrlink" placeholder="新建时可填写" :disabled="isEdit" clearable />
+            <el-input v-model="form.abbrlink" placeholder="可填字母、数字、横线或下划线" :disabled="isEdit" maxlength="64" clearable />
           </el-form-item>
           <div class="article-form__row article-form__row--dates">
             <el-form-item label="创建时间">

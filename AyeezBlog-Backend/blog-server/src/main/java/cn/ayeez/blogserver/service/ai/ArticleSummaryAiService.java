@@ -5,6 +5,7 @@ import cn.ayeez.blogserver.config.ArticleSummaryAiProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -21,7 +22,7 @@ public class ArticleSummaryAiService {
             你是技术博客的编辑助手。根据用户提供的文章标题与正文，用中文写一段用于文章列表或卡片展示的简短描述。
             要求：纯叙述性文字；不要标题、引号、Markdown、列表符号；不要「本文介绍了」等套话；语气自然。""";
 
-    private final ChatClient.Builder chatClientBuilder;
+    private final ObjectProvider<ChatClient.Builder> chatClientBuilders;
     private final ArticleSummaryAiProperties properties;
     private final Environment environment;
 
@@ -135,7 +136,7 @@ public class ArticleSummaryAiService {
         }
         synchronized (chatClientLock) {
             if (chatClient == null) {
-                chatClient = chatClientBuilder.defaultSystem(SYSTEM).build();
+                chatClient = chatClientBuilders.getObject().defaultSystem(SYSTEM).build();
             }
             return chatClient;
         }

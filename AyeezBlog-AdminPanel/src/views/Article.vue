@@ -56,7 +56,7 @@
     </div>
 
     <!-- 分页组件 -->
-    <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :total="total"
+    <el-pagination v-model:current-page="currentPage" :page-size="effectivePageSize" :total="total"
       layout="prev, pager, next" @current-change="handlePageChange" class="page-pagination" />
   </div>
 </template>
@@ -71,6 +71,7 @@ export default {
       total: 0, // 总数
       currentPage: 1, // 当前页码
       pageSize: 10, // 每页条数
+      effectivePageSize: 10, // 后端严格模式下可能覆盖请求值
       searchKeyword: '' // 搜索关键词
     };
   },
@@ -88,6 +89,7 @@ export default {
 
         this.articles = data.rows;
         this.total = data.total;
+        this.effectivePageSize = data.pageSize || this.pageSize;
       } catch (error) {
         console.error('获取文章列表失败:', error);
         this.$message.error('获取文章列表失败，请稍后再试');

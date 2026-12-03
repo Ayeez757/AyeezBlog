@@ -1,0 +1,3 @@
+blog-server/application-local.yml
+blog-server/src/main/resources/application-local.yml
+blog-server/src/main/resources/application-local-secret.yml

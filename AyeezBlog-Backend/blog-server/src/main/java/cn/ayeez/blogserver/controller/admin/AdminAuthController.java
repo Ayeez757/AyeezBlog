@@ -4,14 +4,17 @@ import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogcommon.util.LoginAttemptGuard;
 import cn.ayeez.blogpojo.bo.Auth;
 import cn.ayeez.blogpojo.dto.response.LoginInfo;
-import cn.ayeez.blogserver.service.postServer.AuthService;
+import cn.ayeez.blogserver.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.Clock;
 
 /**
  * 后台认证相关接口。
@@ -24,35 +27,37 @@ public class AdminAuthController {
     @Autowired
     private AuthService authServer;
 
+    private final LoginAttemptGuard attempts = new LoginAttemptGuard(Clock.systemUTC());
+
     /**
      * 管理员登录接口。
      *
      * @param auth 登录参数（账号、密码）
      * @return 登录成功返回用户信息与 token，失败返回错误信息
      */
-    @RequestMapping("/login")
-    public Result login(@RequestBody Auth auth, HttpServletRequest request) {
+    @PostMapping("/login")
+    public Result<?> login(@RequestBody Auth auth, HttpServletRequest request, HttpServletResponse response) {
         String username = auth == null ? null : auth.getUsername();
-        if (username == null || username.isBlank()) {
+        if (username == null || username.isBlank() || username.length() > 128) {
             return Result.error(400, "账号密码错误");
         }
-        String loginKey = buildLoginGuardKey(username, resolveClientIp(request));
-        LoginAttemptGuard.LockStatus lockStatus = LoginAttemptGuard.getLockStatus(loginKey);
-        if (lockStatus.locked()) {
-            return Result.error(429, "登录失败次数过多，请 " + lockStatus.lockRemainingSeconds() + " 秒后再试");
+
+        String source = request.getRemoteAddr();
+        long retry = attempts.reserve(source, username);
+        if (retry > 0) {
+            response.setStatus(429);
+            response.setHeader("Retry-After", Long.toString(retry));
+            log.warn("管理员登录限流，来源：{}", source);
+            return Result.error(429, "登录尝试过多，请 " + retry + " 秒后再试");
         }
-        log.info("用户登录，账号：{}", username);
+
         LoginInfo loginInfo = authServer.login(auth);
-        if(loginInfo!=null){
-            LoginAttemptGuard.recordSuccess(loginKey);
-            return Result.success(loginInfo);
-        }else{
-            LoginAttemptGuard.FailureResult failureResult = LoginAttemptGuard.recordFailure(loginKey);
-            if (failureResult.lockedNow()) {
-                return Result.error(429, "登录失败次数过多，账号已临时锁定 " + failureResult.lockSeconds() + " 秒");
-            }
-            return Result.error(403, "账号密码错误，还可尝试 " + failureResult.remainingAttempts() + " 次");
+        if (loginInfo == null) {
+            log.info("管理员登录失败，来源：{}", source);
+            return Result.error(403, "账号密码错误");
         }
+        log.info("管理员登录成功，账号 ID：{}，来源：{}", loginInfo.getId(), source);
+        return Result.success(loginInfo);
     }
 
     /**
@@ -70,28 +75,5 @@ public class AdminAuthController {
         }
         return Result.success("登出成功");
     }
-
-    private static String buildLoginGuardKey(String username, String clientIp) {
-        return username.trim().toLowerCase() + "|" + clientIp;
-    }
-
-    private static String resolveClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            String[] ips = xff.split(",");
-            if (ips.length > 0 && !ips[0].isBlank()) {
-                return ips[0].trim();
-            }
-        }
-        String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-        String remoteAddr = request.getRemoteAddr();
-        return remoteAddr == null || remoteAddr.isBlank() ? "unknown" : remoteAddr;
-    }
-
-
-
 
 }

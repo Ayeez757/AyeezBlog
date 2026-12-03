@@ -41,6 +41,7 @@
                 DESC
             </otherwise>
         </choose>
+        <if test="orderBy != 'id'">, id DESC</if>
     </select>
 
     <select id="get" resultType="cn.ayeez.blogpojo.entity.Talk">

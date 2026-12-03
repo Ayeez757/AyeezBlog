@@ -16,6 +16,6 @@
     <update id="updatePassword">
         UPDATE user
         SET password = #{password}
-        WHERE id = #{id}
+        WHERE id = #{id} AND BINARY password = #{previous} AND role = 1 AND status = 1
     </update>
 </mapper>

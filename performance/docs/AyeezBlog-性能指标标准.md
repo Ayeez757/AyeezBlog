@@ -22,7 +22,7 @@
 | --- | --- |
 | 后端容器 CPU | `cpus=2.0` |
 | 后端容器内存 | `mem_limit=4g`（并建议 JVM `-Xms3g -Xmx3g`） |
-| 数据库 | Docker MySQL（同 compose 网络；库初始化脚本：`AyeezBlog建表.sql`） |
+| 数据库 | Docker MySQL（同 Compose 网络，初始化脚本为 `db/schema.sql`） |
 
 > 说明：本地压测的瓶颈常出现在 **本机资源（CPU/内存/磁盘）**、**数据库** 与 **压测机网络栈（临时端口/TIME_WAIT）**。若出现 `BindException: Address already in use`，优先判定为压测机侧限制，而非服务端极限。
 

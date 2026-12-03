@@ -1,7 +1,4 @@
 hm:
-  jwt:
-    # Development fallback only. In production, set HM_JWT_SECRET_KEY explicitly.
-    secret-key: ${HM_JWT_SECRET_KEY:dev-secret-key-change-this-at-least-32bytes}
   db:
     host: mysql
     username: ${HM_DB_USER}
@@ -16,7 +13,7 @@ hm:
   deepseek:
     # 用于管理端生成文章简介（DeepSeek OpenAI-compatible API）
     api-key: ${DEEPSEEK_API_KEY:}
-    summary-enabled: true
+    summary-enabled: ${DEEPSEEK_SUMMARY_ENABLED:false}
     # 默认为 false，避免线上日志刷屏
     verbose-log: ${DEEPSEEK_VERBOSE_LOG:false}
   volcengine:

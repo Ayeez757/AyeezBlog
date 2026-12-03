@@ -29,7 +29,7 @@
 
 ### 3.1 被测服务（本地 Docker）
 
-- 后端：`docker-compose.perf-local.yml` 的 `backend` 服务
+- 后端：`performance/docker-compose.yml` 的 `backend` 服务
   - 资源：`cpus=2.0`、`mem_limit=4g`
   - 建议 JVM：`-Xms3g -Xmx3g`
 - MySQL：同 compose 编排（`HM_DB_HOST=mysql`）

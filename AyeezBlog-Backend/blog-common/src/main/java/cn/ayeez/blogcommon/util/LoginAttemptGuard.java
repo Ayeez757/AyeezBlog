@@ -1,74 +1,59 @@
 package cn.ayeez.blogcommon.util;
 
+import java.text.Normalizer;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
-/**
- * 登录防暴力破解守卫（进程内）。
- * 规则：10分钟窗口内连续失败5次，锁定15分钟。
- */
 public final class LoginAttemptGuard {
+    private static final long WINDOW = Duration.ofMinutes(10).toMillis();
+    private static final long LOCK = Duration.ofMinutes(15).toMillis();
+    private static final Pattern DIACRITICS = Pattern.compile("\\p{M}+");
 
-    private static final int MAX_FAILURES = 5;
-    private static final long WINDOW_MS = 10 * 60 * 1000L;
-    private static final long LOCK_MS = 15 * 60 * 1000L;
-    private static final Map<String, AttemptState> ATTEMPTS = new ConcurrentHashMap<>();
+    private final Clock clock;
+    private final Map<String, Attempts> buckets = new HashMap<>();
+    private long cleanupAt;
 
-    private LoginAttemptGuard() {
+    public LoginAttemptGuard(Clock clock) {
+        this.clock = clock;
     }
 
-    public static LockStatus getLockStatus(String key) {
-        AttemptState state = ATTEMPTS.get(key);
-        if (state == null) {
-            return new LockStatus(false, 0);
+    /** Reserves an attempt before the password check. Returns seconds to wait, or zero. */
+    public synchronized long reserve(String client, String username) {
+        long now = clock.millis();
+        if (now >= cleanupAt) {
+            buckets.values().removeIf(attempts -> attempts.expiresAt() <= now);
+            cleanupAt = now + Duration.ofMinutes(1).toMillis();
         }
-        synchronized (state) {
-            long now = System.currentTimeMillis();
-            if (state.lockUntilMs > now) {
-                long seconds = Math.max(1L, (state.lockUntilMs - now + 999) / 1000);
-                return new LockStatus(true, seconds);
+
+        String account = Normalizer.normalize(username.strip(), Normalizer.Form.NFKD).toLowerCase(Locale.ROOT);
+        String[] keys = {"source:" + client, "account:" + DIACRITICS.matcher(account).replaceAll(""), "global"};
+        int[] limits = {5, 10, 60};
+        long retry = 0;
+        for (int i = 0; i < keys.length; i++) {
+            Attempts current = buckets.get(keys[i]);
+            if (current != null && current.expiresAt() > now && current.count() >= limits[i]) {
+                retry = Math.max(retry, current.expiresAt() - now);
             }
-            if (state.lockUntilMs > 0 && state.lockUntilMs <= now && state.failureCount == 0) {
-                ATTEMPTS.remove(key, state);
-            }
-            return new LockStatus(false, 0);
         }
-    }
-
-    public static FailureResult recordFailure(String key) {
-        AttemptState state = ATTEMPTS.computeIfAbsent(key, ignored -> new AttemptState());
-        synchronized (state) {
-            long now = System.currentTimeMillis();
-            if (state.windowStartMs == 0 || now - state.windowStartMs > WINDOW_MS) {
-                state.windowStartMs = now;
-                state.failureCount = 0;
-                state.lockUntilMs = 0;
-            }
-            state.failureCount++;
-            int remaining = Math.max(0, MAX_FAILURES - state.failureCount);
-            if (state.failureCount >= MAX_FAILURES) {
-                state.lockUntilMs = now + LOCK_MS;
-                state.failureCount = 0;
-                state.windowStartMs = 0;
-                return new FailureResult(true, remaining, LOCK_MS / 1000);
-            }
-            return new FailureResult(false, remaining, 0);
+        if (retry > 0) {
+            return (retry + 999) / 1000;
         }
+
+        for (int i = 0; i < keys.length; i++) {
+            Attempts current = buckets.get(keys[i]);
+            if (current == null || current.expiresAt() <= now) {
+                current = new Attempts(0, now + WINDOW);
+            }
+            int count = current.count() + 1;
+            buckets.put(keys[i], new Attempts(count, count == limits[i] ? now + LOCK : current.expiresAt()));
+        }
+        return 0;
     }
 
-    public static void recordSuccess(String key) {
-        ATTEMPTS.remove(key);
-    }
-
-    public record LockStatus(boolean locked, long lockRemainingSeconds) {
-    }
-
-    public record FailureResult(boolean lockedNow, int remainingAttempts, long lockSeconds) {
-    }
-
-    private static class AttemptState {
-        private int failureCount;
-        private long windowStartMs;
-        private long lockUntilMs;
+    private record Attempts(int count, long expiresAt) {
     }
 }

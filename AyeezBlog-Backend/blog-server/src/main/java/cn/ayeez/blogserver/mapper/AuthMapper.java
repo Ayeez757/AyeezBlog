@@ -12,5 +12,5 @@ public interface AuthMapper {
 
     Auth findByUsername(@Param("username") String username);
 
-    int updatePassword(@Param("id") Long id, @Param("password") String password);
+    int updatePassword(@Param("id") Long id, @Param("previous") String previous, @Param("password") String password);
 }

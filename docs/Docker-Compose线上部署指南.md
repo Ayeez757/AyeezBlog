@@ -65,7 +65,10 @@ HM_DB_USER=blog_user
 HM_DB_PASSWORD=请改成业务账号密码
 
 # JWT（请使用足够随机、长度足够的密钥）
-HM_JWT_SECRET_KEY=请改成强随机字符串
+# 可用 openssl rand -hex 32 生成
+HM_JWT_SECRET_KEY=请替换为随机密钥
+# 填写实际 Nginx 容器地址对应的正则表达式
+HM_TRUSTED_PROXY_PATTERN='(?!)'
 
 # 可选：第三方能力（不用可留空）
 QINIU_ACCESS_KEY=
@@ -73,9 +76,16 @@ QINIU_SECRET_KEY=
 QINIU_BUCKET=
 QINIU_DOMAIN=
 DEEPSEEK_API_KEY=
+DEEPSEEK_SUMMARY_ENABLED=false
 VOLCENGINE_ACCESS_KEY=
 VOLCENGINE_SECRET_KEY=
 ```
+
+在 Nginx 的 API 代理位置用 `proxy_set_header X-Real-IP $remote_addr;` 覆盖客户端提供的地址。生产工作流自动读取 Nginx 在 Docker 网络上的地址。手工部署时，将 `HM_TRUSTED_PROXY_PATTERN` 设为只匹配该地址。重建后端时保留 `admin_sessions` 卷，退出操作和现有会话的状态会跨容器保留。
+
+确认 `nginx.conf` 的 `http` 块包含 `include /etc/nginx/conf.d/*.conf;`。Compose 挂载的统计限流配置只匹配访问上报接口，单个地址每秒可上报 3 次，允许 15 次突发流量。
+
+启用 AI 简介时填写 `DEEPSEEK_API_KEY` 并设置 `DEEPSEEK_SUMMARY_ENABLED=true`。GitHub Actions 分别读取同名 Secret 和仓库变量。
 
 ### 3.2 初始化外部网络与卷（首次执行）
 
@@ -97,7 +107,7 @@ docker volume create "$(awk -F= '/^MYSQL_VOLUME_NAME=/{print $2}' deploy/prod/.e
 
 在项目目录创建（或编辑）：
 
-- `deploy/prod/runtime-config.yml`
+- `deploy/prod/runtime/runtime-config.yml`
 
 示例：
 
@@ -106,12 +116,13 @@ postPageSize: 10
 strictModeEnabled: false
 ```
 
-`deploy/prod/docker-compose.yml` 已将该文件挂载到容器内：
+`deploy/prod/docker-compose.yml` 以只读方式挂载配置目录。
 
-- 宿主机：`deploy/prod/runtime-config.yml`
-- 容器内：`/app/config/runtime-config.yml`
+- 宿主机 `deploy/prod/runtime/`
+- 容器内 `/app/config/`
 
 后端通过环境变量 `RUNTIME_CONFIG_PATH=/app/config/runtime-config.yml` 读取并监听该文件。
+从旧版文件挂载升级时，先用新 Compose 完整部署一次。
 
 ---
 
@@ -133,12 +144,9 @@ docker compose -f deploy/prod/docker-compose.yml --env-file deploy/prod/.env ps
 
 ## 5. 初始化数据库（首次部署）
 
-等待 MySQL 就绪后，先创建数据库，再导入建表脚本：
+首次使用空数据卷时，MySQL 自动创建数据库和业务账号，并执行 `db/schema.sql`。已有数据卷继续使用原库，如需升级，按 `db/migrations/` 中的说明执行对应脚本。
 
-```bash
-docker exec mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "CREATE DATABASE IF NOT EXISTS ayeezblog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"'
-docker exec -i mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" ayeezblog' < "AyeezBlog建表.sql"
-```
+需要登录管理端时，按 [数据库初始化步骤](../README.md#2-初始化数据库) 创建管理员。
 
 上述命令会在容器内读取 `MYSQL_ROOT_PASSWORD`，不依赖宿主机环境变量。
 
@@ -162,23 +170,20 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 
 ```bash
 curl -I http://127.0.0.1
-curl -I http://127.0.0.1:8080
+curl -fsS http://127.0.0.1:8080/logs/current
 ```
 
 ### 6.3 热重载验证（容器内）
 
-修改 `deploy/prod/runtime-config.yml` 并保存，不重启后端，直接验证：
+修改 `deploy/prod/runtime/runtime-config.yml` 后，查询生效值和响应头里的 `X-Runtime-Config-SHA256`。
 
 ```bash
-curl http://127.0.0.1:8080/post/runtime/config
+curl -i http://127.0.0.1:8080/post/runtime/config
 ```
 
 若配置值变化已反映在返回中，说明 Docker 部署下热重载生效。
 
-如果你通过 CI/CD 推送 `deploy/prod/runtime-config.yml`：
-
-- 工作流会执行“仅同步配置 + 调用重载接口”；
-- 不执行 `docker compose up`，因此不会重建后端容器。
+仅发布运行时配置时，工作流比较文件摘要和应用当前摘要，并检查容器启动时间。校验失败时恢复原文件并标记发布失败。
 
 可通过以下命令确认容器未重启：
 

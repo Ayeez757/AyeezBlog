@@ -5,7 +5,7 @@ import cn.ayeez.blogcommon.util.Result;
 import cn.ayeez.blogpojo.dto.request.PostQueryParam;
 import cn.ayeez.blogpojo.dto.response.PageResult;
 import cn.ayeez.blogpojo.entity.Post;
-import cn.ayeez.blogserver.service.postServer.PostService;
+import cn.ayeez.blogserver.service.PostService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;

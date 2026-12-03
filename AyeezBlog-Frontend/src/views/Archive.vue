@@ -124,7 +124,7 @@
 </template>
 
 <script>
-import { fetchPosts } from '@/api';
+import { fetchAllPosts } from '@/api';
 
 export default {
   name: 'Archive'
@@ -139,7 +139,6 @@ export default {
       keyword: '',
       year: '',
       month: '',
-      orderBy: 'update_time',
       orderType: 'desc',
       rowObserver: null,
       revealTimer: null,
@@ -245,8 +244,7 @@ export default {
       this.scheduleArchiveReveal();
     },
     orderType() {
-      // 排序变更时重新拉一次，确保跟后端一致（同时本地 computed 也会排序）
-      this.loadAllPosts();
+      this.$nextTick(() => this.setupArchiveRowReveal());
     }
   },
   async mounted() {
@@ -296,12 +294,7 @@ export default {
       this.isLoading = true;
       this.loadError = '';
       try {
-        // 尽量一次性拿到所有文章用于归档（若后端有限制，可再改为分页拉取）
-        const page = 1;
-        const pageSize = 9999;
-        const resp = await fetchPosts(page, pageSize, this.orderBy, this.orderType);
-        const rows = resp && resp.data && Array.isArray(resp.data.rows) ? resp.data.rows : [];
-        this.posts = rows;
+        this.posts = await fetchAllPosts();
         this.$nextTick(() => this.setupArchiveRowReveal());
       } catch (e) {
         this.loadError = e && e.message ? e.message : '未知错误';
