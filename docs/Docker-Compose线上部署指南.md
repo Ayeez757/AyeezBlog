@@ -81,7 +81,7 @@ VOLCENGINE_ACCESS_KEY=
 VOLCENGINE_SECRET_KEY=
 ```
 
-在 Nginx 的 API 代理位置用 `proxy_set_header X-Forwarded-For $remote_addr;` 覆盖客户端提供的转发头。将 `HM_TRUSTED_PROXY_PATTERN` 设为只匹配 Nginx 容器地址的正则表达式。GitHub Actions 部署时使用同名仓库变量。默认情况下，后端使用直连地址。
+在 Nginx 的 API 代理位置用 `proxy_set_header X-Real-IP $remote_addr;` 覆盖客户端提供的地址。生产工作流自动读取 Nginx 在 Docker 网络上的地址。手工部署时，将 `HM_TRUSTED_PROXY_PATTERN` 设为只匹配该地址。重建后端时保留 `admin_sessions` 卷，退出操作和现有会话的状态会跨容器保留。
 
 确认 `nginx.conf` 的 `http` 块包含 `include /etc/nginx/conf.d/*.conf;`。Compose 挂载的统计限流配置只匹配访问上报接口，单个地址每秒可上报 3 次，允许 15 次突发流量。
 

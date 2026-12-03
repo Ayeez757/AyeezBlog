@@ -15,7 +15,7 @@ services:
     networks:
       - ayeez
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql -h 127.0.0.1 -u \"$${MYSQL_USER}\" \"$${MYSQL_DATABASE}\" -Nse 'SELECT 1'"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP -h mysql -u \"$${MYSQL_USER}\" \"$${MYSQL_DATABASE}\" -Nse 'SELECT 1'"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -38,6 +38,7 @@ services:
       HM_DB_USER: ${HM_DB_USER}
       HM_DB_PASSWORD: ${HM_DB_PASSWORD}
       HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY:?请设置至少 32 字节的随机 JWT 密钥}
+      HM_ADMIN_SESSION_DIRECTORY: /app/admin-sessions
       HM_TRUSTED_PROXY_PATTERN: "${HM_TRUSTED_PROXY_PATTERN:-(?!)}"
       QINIU_ACCESS_KEY: ${QINIU_ACCESS_KEY:-}
       QINIU_SECRET_KEY: ${QINIU_SECRET_KEY:-}
@@ -51,6 +52,7 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - ./runtime:/app/config:ro
+      - admin_sessions:/app/admin-sessions
     networks:
       - ayeez
 
@@ -76,6 +78,7 @@ networks:
     name: ayeez
 
 volumes:
+  admin_sessions:
   mysql_data:
     external: true
     name: ${MYSQL_VOLUME_NAME}

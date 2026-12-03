@@ -57,7 +57,7 @@ HM_JWT_SECRET_KEY=your_random_key_at_least_32_bytes
 HM_TRUSTED_PROXY_PATTERN='(?!)'
 ```
 
-In the API proxy location, set `proxy_set_header X-Forwarded-For $remote_addr;`. Set `HM_TRUSTED_PROXY_PATTERN` to match only the Nginx container address. With GitHub Actions, set the repository variable of the same name.
+In the API proxy location, set `proxy_set_header X-Real-IP $remote_addr;`. The production workflow sets `HM_TRUSTED_PROXY_PATTERN` to the current Nginx address on the Docker network. Set the same exact address when deploying manually. Keep the `admin_sessions` volume across backend replacements so logout remains effective.
 
 Keep `include /etc/nginx/conf.d/*.conf;` in the `http` block. Compose mounts an access statistics rate limit of three requests per second per address, with a burst of 15.
 

@@ -85,6 +85,8 @@ pagehelper:
 
 # JWT 签名密钥由部署环境或本机外置配置提供
 hm:
+  admin:
+    session-directory: ${HM_ADMIN_SESSION_DIRECTORY:./admin-sessions}
   jwt:
     secret-key: ${HM_JWT_SECRET_KEY:}
 
@@ -94,6 +96,7 @@ server:
   forward-headers-strategy: native
   tomcat:
     remoteip:
+      remote-ip-header: X-Real-IP
       # 默认不信任转发头，部署时只配置直连后端的 Nginx 地址。
       internal-proxies: "${HM_TRUSTED_PROXY_PATTERN:(?!)}"
 

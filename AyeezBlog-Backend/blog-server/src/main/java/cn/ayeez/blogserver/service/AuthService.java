@@ -14,6 +14,8 @@ public interface AuthService {
      */
     LoginInfo login(Auth auth);
 
+    boolean hasActiveSession(String token);
+
     /**
      * 管理员登出：吊销当前 JWT。
      *

@@ -34,7 +34,7 @@ class AdminCredentialsTest {
         Auth auth = new Auth();
         auth.setUsername(" Admin ");
         auth.setPassword("admin");
-        assertNull(new AuthServiceImpl().login(auth));
+        assertNull(new AuthServiceImpl(null, null, null).login(auth));
     }
 
     @Test
@@ -42,6 +42,6 @@ class AdminCredentialsTest {
         Auth auth = new Auth();
         auth.setUsername("editor");
         auth.setPassword("密".repeat(25));
-        assertNull(new AuthServiceImpl().login(auth));
+        assertNull(new AuthServiceImpl(null, null, null).login(auth));
     }
 }
