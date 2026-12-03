@@ -116,6 +116,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.backend == 'true' || needs.detect-changes.outputs.deploy_other == 'true'
     runs-on: ubuntu-latest
     env:
+      RELEASE_SOURCE_ID: "${{ github.run_id }}-${{ github.run_attempt }}"
+      RELEASE_SHA: ${{ github.sha }}
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
       SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
       SERVER_USER: ${{ secrets.SERVER_USER }}
@@ -147,10 +149,12 @@ jobs:
           key: ${{ env.SERVER_SSH_KEY }}
           timeout: 60s
           command_timeout: 15m
+          envs: SERVER_BASE_DIR,RELEASE_SOURCE_ID
           script: |
             set -eu
             BASE_DIR="${SERVER_BASE_DIR:-/opt/ayeezblog}"
-            mkdir -p "$BASE_DIR"
+            umask 077
+            mkdir -p "$BASE_DIR/.deploy-source/$RELEASE_SOURCE_ID"
 
       - name: Upload source to server
         uses: appleboy/scp-action@v0.1.7
@@ -160,7 +164,7 @@ jobs:
           port: ${{ env.SERVER_PORT }}
           key: ${{ env.SERVER_SSH_KEY }}
           source: "AyeezBlog-Backend,deploy,db"
-          target: ${{ env.SERVER_BASE_DIR }}
+          target: "${{ env.SERVER_BASE_DIR }}/.deploy-source/${{ env.RELEASE_SOURCE_ID }}"
           overwrite: true
           strip_components: 0
 
@@ -175,12 +179,15 @@ jobs:
           key: ${{ env.SERVER_SSH_KEY }}
           timeout: 60s
           command_timeout: 60m
-          envs: SERVER_BASE_DIR,HM_JWT_SECRET_KEY,HM_DB_USER,HM_DB_PASSWORD,MYSQL_ROOT_PASSWORD,QINIU_ACCESS_KEY,QINIU_SECRET_KEY,QINIU_BUCKET,QINIU_DOMAIN,DEEPSEEK_API_KEY,DEEPSEEK_SUMMARY_ENABLED,VOLCENGINE_ACCESS_KEY,VOLCENGINE_SECRET_KEY,MYSQL_VOLUME_NAME,CHANGED_DEPLOY_OTHER
+          envs: SERVER_BASE_DIR,RELEASE_SOURCE_ID,RELEASE_SHA,HM_JWT_SECRET_KEY,HM_DB_USER,HM_DB_PASSWORD,MYSQL_ROOT_PASSWORD,QINIU_ACCESS_KEY,QINIU_SECRET_KEY,QINIU_BUCKET,QINIU_DOMAIN,DEEPSEEK_API_KEY,DEEPSEEK_SUMMARY_ENABLED,VOLCENGINE_ACCESS_KEY,VOLCENGINE_SECRET_KEY,MYSQL_VOLUME_NAME,CHANGED_DEPLOY_OTHER
           script: |
             set -eu
             BASE_DIR="${SERVER_BASE_DIR:-/opt/ayeezblog}"
-            SOURCE_DIR="$BASE_DIR"
-            cd "$SOURCE_DIR"
+            case "$RELEASE_SOURCE_ID" in ''|*[!0-9-]*) exit 1 ;; esac
+            SOURCE_DIR="$BASE_DIR/.deploy-source/$RELEASE_SOURCE_ID"
+            cd "$BASE_DIR"
+            test -f "$SOURCE_DIR/AyeezBlog-Backend/pom.xml"
+            test -f "$SOURCE_DIR/deploy/prod/Dockerfile.backend"
 
             # Preserve the production lockout before recreating any container.
             public_status() {
@@ -188,6 +195,11 @@ jobs:
             }
             test "$(public_status /admin/)" = 403
             test "$(public_status /api/admin/post/list)" = 403
+
+            docker build --label "org.opencontainers.image.revision=$RELEASE_SHA" -f "$SOURCE_DIR/deploy/prod/Dockerfile.backend" -t ayeezblog:latest "$SOURCE_DIR/AyeezBlog-Backend"
+            mkdir -p "$BASE_DIR/deploy" "$BASE_DIR/db"
+            cp -a -- "$SOURCE_DIR/deploy/." "$BASE_DIR/deploy/"
+            cp -a -- "$SOURCE_DIR/db/." "$BASE_DIR/db/"
 
             nginx_proxy_pattern() {
               ip=$(docker inspect nginx --format '{{with index .NetworkSettings.Networks "ayeez"}}{{.IPAddress}}{{end}}')
@@ -228,7 +240,7 @@ jobs:
             compose() {
               docker compose -f deploy/prod/docker-compose.yml --env-file deploy/prod/.env "$@"
             }
-            compose up -d --build --wait --wait-timeout 150 $SERVICES
+            compose up -d --no-build --wait --wait-timeout 150 $SERVICES
             current_proxy_pattern=$(nginx_proxy_pattern)
             if [ "$current_proxy_pattern" != "$proxy_pattern" ]; then
               sed "s/^HM_TRUSTED_PROXY_PATTERN=.*/HM_TRUSTED_PROXY_PATTERN='$current_proxy_pattern'/" deploy/prod/.env > "$env_file"
@@ -256,6 +268,7 @@ jobs:
             test "$(public_status /admin/)" = 403
             test "$(public_status /api/admin/post/list)" = 403
             compose ps
+            find "$SOURCE_DIR" -depth -delete
 
   deploy-frontend:
     needs: detect-changes
