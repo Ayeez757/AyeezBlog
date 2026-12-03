@@ -30,6 +30,7 @@ public class PostBody {
      * 文章短链接 abbrlink
      *
      */
+    @JsonAlias("abbrlink")
     private String id;
 
     /**

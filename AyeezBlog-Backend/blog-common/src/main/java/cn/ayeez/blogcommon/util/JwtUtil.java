@@ -19,31 +19,26 @@ import java.util.UUID;
 public class JwtUtil {
 
 
-    // 建议使用至少256位（32字节）的密钥。优先读取环境变量 HM_JWT_SECRET_KEY，
-    // 其次读取 JVM 参数 -Dhm.jwt.secret-key=...
-    private static final String ENV_SECRET_KEY = "HM_JWT_SECRET_KEY";
-    private static final String PROPERTY_SECRET_KEY = "hm.jwt.secret-key";
-    private static final SecretKey SECRET_KEY = loadSecretKey();
+    private static SecretKey secretKey;
 
-    // 默认过期时间：24小时（单位：毫秒）
-    private static final long EXPIRATION = 60 * 60 * 1000L; // 1小时
+    // 默认过期时间：1 小时（单位：毫秒）
+    private static final long EXPIRATION = 60 * 60 * 1000L;
 
-    private static SecretKey loadSecretKey() {
-        String secret = System.getenv(ENV_SECRET_KEY);
+    /**
+     * 启动时校验签名密钥，避免服务启动后才发现管理端无法登录。
+     */
+    public static void initialize(String secret) {
         if (secret == null || secret.isBlank()) {
-            secret = System.getProperty(PROPERTY_SECRET_KEY);
+            throw new IllegalStateException("缺少 JWT 签名密钥，请配置 HM_JWT_SECRET_KEY");
         }
-        if (secret == null || secret.isBlank()) {
-            throw new IllegalStateException(
-                    "JWT secret is missing. Please set environment variable " + ENV_SECRET_KEY
-                            + " or JVM property -D" + PROPERTY_SECRET_KEY);
+        if ("dev-secret-key-change-this-at-least-32bytes".equals(secret)) {
+            throw new IllegalStateException("JWT 签名密钥仍使用旧版默认值，请更换为随机密钥");
         }
         byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
-        // 检查密钥长度
         if (secretBytes.length < 32) {
-            throw new IllegalStateException("JWT secret is too short. Use at least 32 bytes.");
+            throw new IllegalStateException("JWT 签名密钥须至少为 32 字节");
         }
-        return Keys.hmacShaKeyFor(secretBytes);
+        secretKey = Keys.hmacShaKeyFor(secretBytes);
     }
 
     /**
@@ -58,7 +53,7 @@ public class JwtUtil {
                 .setId(UUID.randomUUID().toString())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
-                .signWith(SECRET_KEY, SignatureAlgorithm.HS256)
+                .signWith(secretKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
@@ -75,7 +70,7 @@ public class JwtUtil {
      */
     public static Claims parseToken(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(SECRET_KEY)
+                .setSigningKey(secretKey)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
@@ -86,7 +81,7 @@ public class JwtUtil {
      */
     public static Jws<Claims> parseTokenJws(String token) {
         return Jwts.parserBuilder()
-                .setSigningKey(SECRET_KEY)
+                .setSigningKey(secretKey)
                 .build()
                 .parseClaimsJws(token);
     }

@@ -1,5 +1,6 @@
 package cn.ayeez.blogserver.config;
 
+import cn.ayeez.blogcommon.util.JwtUtil;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -12,11 +13,6 @@ public class JwtSecretBootstrap {
 
     @PostConstruct
     public void init() {
-        String envSecret = System.getenv("HM_JWT_SECRET_KEY");
-        if (envSecret == null || envSecret.isBlank()) {
-            if (jwtSecret != null && !jwtSecret.isBlank()) {
-                System.setProperty("hm.jwt.secret-key", jwtSecret);
-            }
-        }
+        JwtUtil.initialize(jwtSecret);
     }
 }

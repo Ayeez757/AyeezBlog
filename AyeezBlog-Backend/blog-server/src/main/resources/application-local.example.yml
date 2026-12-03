@@ -2,13 +2,17 @@
 # 本地配置示例（可提交到仓库）
 # ============================================
 # 使用方式（PowerShell）：
-#   cd AyeezBlog-Backend/blog-server/src/main/resources
-#   Copy-Item application-local.example.yml application-local.yml
+#   cd AyeezBlog-Backend/blog-server
+#   Copy-Item src/main/resources/application-local.example.yml application-local.yml
 #
 # 然后把下面占位符改成你自己的本地配置。
 # 注意：application-local.yml 已被 .gitignore 忽略，不会提交到 Git。
 
 hm:
+  jwt:
+    # 必填：至少 32 字节的随机密钥
+    secret-key: <YOUR_RANDOM_JWT_SECRET_KEY>
+
   db:
     # 必填：后端启动必须有数据库连接
     host: <YOUR_DB_HOST>
@@ -40,11 +44,3 @@ hm:
     cover-enabled: false
     access-key: <YOUR_VOLCENGINE_ACCESS_KEY>
     secret-key: <YOUR_VOLCENGINE_SECRET_KEY>
-
-  rabbitmq:
-    # 可选：默认 guest/guest，仅使用消息队列能力时需要关注
-    host: localhost
-    port: 5672
-    username: ${HM_RABBITMQ_USERNAME:guest}
-    password: ${HM_RABBITMQ_PASSWORD:guest}
-    virtual-host: ${HM_RABBITMQ_VHOST:/}

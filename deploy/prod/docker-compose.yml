@@ -6,16 +6,16 @@ services:
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
-      HM_DB_USER: ${HM_DB_USER}
-      HM_DB_PASSWORD: ${HM_DB_PASSWORD}
-    ports:
-      - "3306:3306"
+      MYSQL_DATABASE: ayeezblog
+      MYSQL_USER: ${HM_DB_USER}
+      MYSQL_PASSWORD: ${HM_DB_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
+      - ../../db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     networks:
       - ayeez
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$${HM_DB_USER} -p$${HM_DB_PASSWORD} --silent"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql -h 127.0.0.1 -u \"$${MYSQL_USER}\" \"$${MYSQL_DATABASE}\" -Nse 'SELECT 1'"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -37,18 +37,20 @@ services:
       HM_DB_HOST: mysql
       HM_DB_USER: ${HM_DB_USER}
       HM_DB_PASSWORD: ${HM_DB_PASSWORD}
-      HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY}
+      HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY:?请设置至少 32 字节的随机 JWT 密钥}
+      HM_TRUSTED_PROXY_PATTERN: "${HM_TRUSTED_PROXY_PATTERN:-(?!)}"
       QINIU_ACCESS_KEY: ${QINIU_ACCESS_KEY:-}
       QINIU_SECRET_KEY: ${QINIU_SECRET_KEY:-}
       QINIU_BUCKET: ${QINIU_BUCKET:-}
       QINIU_DOMAIN: ${QINIU_DOMAIN:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_SUMMARY_ENABLED: ${DEEPSEEK_SUMMARY_ENABLED:-false}
       VOLCENGINE_ACCESS_KEY: ${VOLCENGINE_ACCESS_KEY:-}
       VOLCENGINE_SECRET_KEY: ${VOLCENGINE_SECRET_KEY:-}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
-      - ./runtime-config.yml:/app/config/runtime-config.yml:rw
+      - ./runtime:/app/config:ro
     networks:
       - ayeez
 
@@ -64,6 +66,7 @@ services:
     volumes:
       - html:/usr/share/nginx/html
       - config:/etc/nginx
+      - ./nginx/visit-rate-limit.conf:/etc/nginx/conf.d/00-visit-rate-limit.conf:ro
     networks:
       - ayeez
 

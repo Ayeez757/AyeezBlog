@@ -25,7 +25,7 @@ public class RuntimeConfigManager {
 
     private final RuntimeConfigLoader runtimeConfigLoader;
 
-    private final AtomicReference<RuntimeConfig> currentConfig = new AtomicReference<>();
+    private final AtomicReference<RuntimeConfigLoader.Snapshot> currentConfig = new AtomicReference<>();
 
     /**
      * 创建运行时配置管理器。
@@ -42,9 +42,10 @@ public class RuntimeConfigManager {
     @PostConstruct
     public void initialize() {
         // 启动阶段必须先拿到一份可用配置，否则运行中无法保证行为确定性。
-        RuntimeConfig initialConfig = runtimeConfigLoader.load();
+        RuntimeConfigLoader.Snapshot snapshot = runtimeConfigLoader.load();
         // 原子设置当前配置快照。
-        currentConfig.set(initialConfig);
+        currentConfig.set(snapshot);
+        RuntimeConfig initialConfig = snapshot.config();
         LOGGER.info("Runtime config initialized. postPageSize={}, strictModeEnabled={}",
                 initialConfig.getPostPageSize(), initialConfig.isStrictModeEnabled());
     }
@@ -55,8 +56,12 @@ public class RuntimeConfigManager {
      * @return 当前配置
      */
     public RuntimeConfig getCurrent() {
+        return getSnapshot().config();
+    }
+
+    public RuntimeConfigLoader.Snapshot getSnapshot() {
         // AtomicReference#get 是无锁读，适合高频请求场景。
-        RuntimeConfig config = currentConfig.get();
+        RuntimeConfigLoader.Snapshot config = currentConfig.get();
         if (config == null) {
             // 正常流程不会触发：这里只是防御性保护，避免返回 null 给业务。
             throw new IllegalStateException("Runtime config is not initialized.");
@@ -75,9 +80,10 @@ public class RuntimeConfigManager {
     public boolean reload() {
         try {
             // 第一步：先加载并校验新配置（若失败，直接走 catch，不影响旧配置）。
-            RuntimeConfig newConfig = runtimeConfigLoader.load();
+            RuntimeConfigLoader.Snapshot snapshot = runtimeConfigLoader.load();
             // 第二步：加载成功后再原子替换当前引用（切换动作是“一步完成”）。
-            currentConfig.set(newConfig);
+            currentConfig.set(snapshot);
+            RuntimeConfig newConfig = snapshot.config();
             LOGGER.info("Runtime config reloaded successfully. postPageSize={}, strictModeEnabled={}",
                     newConfig.getPostPageSize(), newConfig.isStrictModeEnabled());
             return true;
