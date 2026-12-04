@@ -13,7 +13,8 @@ services:
       - mysql_data:/var/lib/mysql
       - ../../db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     networks:
-      - ayeez
+      blog_db:
+        ipv4_address: 172.30.81.2
     healthcheck:
       test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP -h mysql -u \"$${MYSQL_USER}\" \"$${MYSQL_DATABASE}\" -Nse 'SELECT 1'"]
       interval: 10s
@@ -39,7 +40,7 @@ services:
       HM_DB_PASSWORD: ${HM_DB_PASSWORD}
       HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY:?请设置至少 32 字节的随机 JWT 密钥}
       HM_ADMIN_SESSION_DIRECTORY: /app/admin-sessions
-      HM_TRUSTED_PROXY_PATTERN: "${HM_TRUSTED_PROXY_PATTERN:-(?!)}"
+      HM_TRUSTED_PROXY_PATTERN: '172[.]30[.]80[.]2'
       QINIU_ACCESS_KEY: ${QINIU_ACCESS_KEY:-}
       QINIU_SECRET_KEY: ${QINIU_SECRET_KEY:-}
       QINIU_BUCKET: ${QINIU_BUCKET:-}
@@ -53,8 +54,18 @@ services:
     volumes:
       - ./runtime:/app/config:ro
       - admin_sessions:/app/admin-sessions
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777,size=96m
     networks:
-      - ayeez
+      blog_edge:
+        gw_priority: 1
+      blog_db:
+        ipv4_address: 172.30.81.3
 
   nginx:
     image: nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
@@ -70,12 +81,24 @@ services:
       - config:/etc/nginx
       - ./nginx/visit-rate-limit.conf:/etc/nginx/conf.d/00-visit-rate-limit.conf:ro
     networks:
-      - ayeez
+      ayeez:
+        gw_priority: 1
+      blog_edge:
+        ipv4_address: 172.30.80.2
 
 networks:
   ayeez:
     external: true
     name: ayeez
+  blog_edge:
+    ipam:
+      config:
+        - subnet: 172.30.80.0/28
+  blog_db:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.81.0/28
 
 volumes:
   admin_sessions:
