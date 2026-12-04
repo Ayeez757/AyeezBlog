@@ -40,6 +40,9 @@ services:
       HM_DB_PASSWORD: ${HM_DB_PASSWORD}
       HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY:?请设置至少 32 字节的随机 JWT 密钥}
       HM_ADMIN_SESSION_DIRECTORY: /app/admin-sessions
+      HM_ADMIN_ORIGIN: https://blog.ayeez.cn
+      HM_ADMIN_REQUIRE_MFA: "true"
+      HM_ADMIN_TOTP_HEX: ${HM_ADMIN_TOTP_HEX:-}
       HM_TRUSTED_PROXY_PATTERN: '172[.]30[.]80[.]2'
       QINIU_ACCESS_KEY: ${QINIU_ACCESS_KEY:-}
       QINIU_SECRET_KEY: ${QINIU_SECRET_KEY:-}

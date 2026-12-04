@@ -34,9 +34,16 @@ export const updateTalkSidebar = (data) => {
   return request.put('/admin/talk/sidebar/update', data)
 }
 
-// 七牛上传：获取 uploadToken（管理端直传七牛）
-export const getQiniuUploadToken = (params) => {
-  return request.get('/admin/upload/qiniu/token', { params })
+// 仅服务端校验并重新编码通过的图片会发布到七牛。
+export function uploadQiniuImage(file, dir, onUploadProgress) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('dir', dir)
+  return request.post('/admin/upload/qiniu/image', form, { onUploadProgress })
+}
+
+export function checkAdminSession() {
+  return request.get('/admin/session', { skipAuthRedirect: true })
 }
 
 // 登录接口

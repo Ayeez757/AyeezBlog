@@ -65,8 +65,7 @@
 </template>
 
 <script>
-import axios from 'axios'
-import { addTalk, getTalkDetail, updateTalk, getQiniuUploadToken } from '@/api'
+import { addTalk, getTalkDetail, updateTalk, uploadQiniuImage } from '@/api'
 
 export default {
   name: 'AddTalk',
@@ -238,32 +237,12 @@ export default {
       this.uploadProgress = 0
       try {
         const compressedFile = await this.compressImageFile(file)
-        const tokenData = await getQiniuUploadToken({
-          filename: compressedFile.name,
-          dir: 'talks'
+        const { url, key } = await uploadQiniuImage(compressedFile, 'talks', (evt) => {
+          if (!evt || !evt.total) return
+          const percent = Math.min(99, Math.round((evt.loaded / evt.total) * 100))
+          this.uploadProgress = percent
+          onProgress && onProgress({ percent })
         })
-
-        const { uploadToken, key, domain, uploadUrl } = tokenData || {}
-        if (!uploadToken || !key || !domain || !uploadUrl) {
-          throw new Error('获取七牛上传凭证失败（返回数据不完整）')
-        }
-
-        const formData = new FormData()
-        formData.append('token', uploadToken)
-        formData.append('key', key)
-        formData.append('file', compressedFile)
-
-        await axios.post(uploadUrl, formData, {
-          onUploadProgress: (evt) => {
-            if (!evt || !evt.total) return
-            const percent = Math.min(99, Math.round((evt.loaded / evt.total) * 100))
-            this.uploadProgress = percent
-            onProgress && onProgress({ percent })
-          }
-        })
-
-        const normalizedDomain = String(domain).replace(/\/+$/, '')
-        const url = this.normalizeUrl(`${normalizedDomain}/${key}`)
         this.images = [...this.images, url]
         this.syncImagesToForm()
 

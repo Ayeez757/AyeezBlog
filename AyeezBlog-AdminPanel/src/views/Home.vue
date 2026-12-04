@@ -114,6 +114,10 @@
 </template>
 
 <script>
+import * as echarts from 'echarts/core'
+import { LineChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
 import { getAdminDashboardStats, getPostList } from '@/api'
 import { htmlToText, mapCommentPathToPagePath, twikooKeysForUrl, twikooCommentGet } from '@/utils/twikoo'
 
@@ -129,6 +133,8 @@ const lastNDaysRange = (n) => {
   start.setDate(start.getDate() - (n - 1))
   return [formatYmd(start), formatYmd(end)]
 }
+
+echarts.use([LineChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
 export default {
   name: 'Home',
@@ -213,15 +219,14 @@ export default {
     },
 
     renderCharts() {
-      if (!window.echarts) return
       if (!Array.isArray(this.history) || !this.history.length) return
 
       const totalEl = this.$refs.totalChartRef
       const dailyEl = this.$refs.dailyChartRef
       if (!totalEl || !dailyEl) return
 
-      if (!this.totalChart) this.totalChart = window.echarts.init(totalEl)
-      if (!this.dailyChart) this.dailyChart = window.echarts.init(dailyEl)
+      if (!this.totalChart) this.totalChart = echarts.init(totalEl)
+      if (!this.dailyChart) this.dailyChart = echarts.init(dailyEl)
 
       const xData = this.history.map((i) => i.date)
       const pvData = this.history.map((i) => i.pageViews || 0)

@@ -45,7 +45,6 @@ export default {
           // 即便接口失败也清理本地态，避免前端假登录
           console.warn('登出接口调用失败，已执行本地退出', error);
         } finally {
-          localStorage.removeItem('token');
           this.$router.push('/login');
         }
         return;

@@ -215,7 +215,6 @@
 </template>
 
 <script>
-import axios from 'axios';
 import MarkdownIt from 'markdown-it';
 import markdownItTexmath from 'markdown-it-texmath';
 import katex from 'katex';
@@ -223,7 +222,7 @@ import DOMPurify from 'dompurify';
 import fm from 'front-matter';
 import yaml from 'js-yaml';
 import 'katex/dist/katex.min.css';
-import { addPost, getPostDetail, updatePost, getQiniuUploadToken, generateArticleDescription, generateArticleCover } from '../api/index';
+import { addPost, getPostDetail, updatePost, uploadQiniuImage, generateArticleDescription, generateArticleCover } from '../api/index';
 
 export default {
   data() {
@@ -446,32 +445,12 @@ export default {
       this.coverUploading = true;
       this.coverUploadProgress = 0;
       try {
-        const tokenData = await getQiniuUploadToken({
-          filename: file.name,
-          dir: 'covers'
+        const { url, key } = await uploadQiniuImage(file, 'covers', (evt) => {
+          if (!evt || !evt.total) return;
+          const percent = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+          this.coverUploadProgress = percent;
+          onProgress && onProgress({ percent });
         });
-
-        const { uploadToken, key, domain, uploadUrl } = tokenData || {};
-        if (!uploadToken || !key || !domain || !uploadUrl) {
-          throw new Error('获取七牛上传凭证失败（返回数据不完整）');
-        }
-
-        const formData = new FormData();
-        formData.append('token', uploadToken);
-        formData.append('key', key);
-        formData.append('file', file);
-
-        await axios.post(uploadUrl, formData, {
-          onUploadProgress: (evt) => {
-            if (!evt || !evt.total) return;
-            const percent = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
-            this.coverUploadProgress = percent;
-            onProgress && onProgress({ percent });
-          }
-        });
-
-        const normalizedDomain = String(domain).replace(/\/+$/, '');
-        const url = this.normalizeCoverUrl(`${normalizedDomain}/${key}`);
         this.form.cover = url;
         this.coverUploadProgress = 100;
         this.$message.success('封面上传成功，已自动填入链接');

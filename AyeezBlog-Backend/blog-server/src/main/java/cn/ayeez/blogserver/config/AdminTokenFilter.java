@@ -11,16 +11,26 @@ import java.io.IOException;
 
 final class AdminTokenFilter extends OncePerRequestFilter {
     private final AuthService auth;
+    private final String allowedOrigin;
 
-    AdminTokenFilter(AuthService auth) {
+    AdminTokenFilter(AuthService auth, String allowedOrigin) {
         this.auth = auth;
+        this.allowedOrigin = allowedOrigin;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
-        boolean login = "POST".equals(request.getMethod()) && "/admin/login".equals(request.getServletPath());
-        if ("OPTIONS".equals(request.getMethod()) || login || auth.hasActiveSession(request.getHeader("token"))) {
+        response.setHeader("Cache-Control", "no-store");
+        String method = request.getMethod();
+        if (!"GET".equals(method) && !"HEAD".equals(method)
+                && (!allowedOrigin.equals(request.getHeader("Origin"))
+                || !"1".equals(request.getHeader("X-Ayeez-Admin-Request")))) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+        boolean login = "POST".equals(method) && "/admin/login".equals(request.getServletPath());
+        if (login || auth.hasActiveSession(AdminSessionCookie.read(request))) {
             chain.doFilter(request, response);
             return;
         }

@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { checkAdminSession } from '@/api/index'
 import Home from '@/views/Home.vue'
 import Article from '@/views/Article.vue'
 import Category from '@/views/Category.vue'
@@ -41,15 +42,12 @@ const router = createRouter({
   routes: routers
 })
 
-// 路由守卫 - 未登录拦截
-router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('token')
-  
-  if (to.meta.requiresAuth && !token) {
-    // 需要登录但未登录，跳转登录页
-    next('/login')
-  } else {
-    next()
+router.beforeEach(async to => {
+  if (!to.meta.requiresAuth) return
+  try {
+    await checkAdminSession()
+  } catch {
+    return { name: 'Login' }
   }
 })
 

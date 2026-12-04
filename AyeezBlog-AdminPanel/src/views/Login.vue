@@ -18,6 +18,9 @@
             placeholder="请输入密码"
           />
         </el-form-item>
+        <el-form-item label="验证器动态码">
+          <el-input v-model="loginForm.code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" />
+        </el-form-item>
         <el-button class="submit-btn" type="primary" :loading="loading" @click="handleLogin">
           {{ loading ? '登录中...' : '登录' }}
         </el-button>
@@ -40,7 +43,8 @@ export default {
     const errorMsg = ref('')
     const loginForm = ref({
       username: '',
-      password: ''
+      password: '',
+      code: ''
     })
 
     const handleLogin = async () => {
@@ -48,13 +52,10 @@ export default {
       errorMsg.value = ''
       
       try {
-        const res = await loginApi(loginForm.value)
-        // 登录成功，存储 token（res 已经是 data，不是 response）
-        localStorage.setItem('token', res.token)
-        // 跳转到首页
+        await loginApi(loginForm.value)
         router.push('/')
       } catch (error) {
-        errorMsg.value = error.message || '登录失败，请检查用户名和密码'
+        errorMsg.value = error.message || '登录失败，请检查用户名、密码和验证码'
       } finally {
         loading.value = false
       }
