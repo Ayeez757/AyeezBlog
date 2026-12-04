@@ -5,6 +5,7 @@ on:
 
 jobs:
   build-and-deploy:
+    environment: production
     runs-on: ubuntu-latest
 
     steps:
