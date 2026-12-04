@@ -40,10 +40,10 @@ services:
       HM_DB_PASSWORD: ${HM_DB_PASSWORD}
       HM_JWT_SECRET_KEY: ${HM_JWT_SECRET_KEY:?请设置至少 32 字节的随机 JWT 密钥}
       HM_ADMIN_SESSION_DIRECTORY: /app/admin-sessions
-      HM_ADMIN_ORIGIN: https://blog.ayeez.cn
+      HM_ADMIN_ORIGIN: https://127.0.0.1:8443
       HM_ADMIN_REQUIRE_MFA: "true"
       HM_ADMIN_TOTP_HEX: ${HM_ADMIN_TOTP_HEX:-}
-      HM_TRUSTED_PROXY_PATTERN: '172[.]30[.]80[.]2'
+      HM_TRUSTED_PROXY_PATTERN: '172[.]30[.]80[.](2|4)'
       QINIU_ACCESS_KEY: ${QINIU_ACCESS_KEY:-}
       QINIU_SECRET_KEY: ${QINIU_SECRET_KEY:-}
       QINIU_BUCKET: ${QINIU_BUCKET:-}
@@ -89,6 +89,35 @@ services:
         gw_priority: 1
       blog_edge:
         ipv4_address: 172.30.80.2
+
+  admin-private:
+    image: nginx:1.30.8@sha256:755983e0e0e568e4c86297cc91485d7a6f9fb73e42d8a19cdba3eac9e8b8cfc9
+    container_name: ayeezblog-admin-private
+    restart: unless-stopped
+    depends_on:
+      - backend
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,mode=1777,size=32m
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - html:/usr/share/nginx/html:ro
+      - ./nginx/private-admin.conf:/etc/nginx/nginx.conf:ro
+      - type: bind
+        source: /etc/ayeezblog/private-admin-tls
+        target: /etc/nginx/private-tls
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      blog_edge:
+        ipv4_address: 172.30.80.4
 
 networks:
   ayeez:
