@@ -15,5 +15,6 @@ public class Auth {
     private Integer id;
     private String username; //用户名
     private String password; //密码
+    private String code;
 
 }

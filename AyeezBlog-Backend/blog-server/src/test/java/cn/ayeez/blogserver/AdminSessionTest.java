@@ -4,6 +4,7 @@ import cn.ayeez.blogcommon.util.JwtUtil;
 import cn.ayeez.blogpojo.bo.Auth;
 import cn.ayeez.blogserver.mapper.AuthMapper;
 import cn.ayeez.blogserver.service.AdminSessionStore;
+import cn.ayeez.blogserver.service.AdminTotp;
 import cn.ayeez.blogserver.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,13 +41,13 @@ class AdminSessionTest {
         var credentials = new Auth();
         credentials.setUsername("editor");
         credentials.setPassword("test-password");
-        var service = new AuthServiceImpl(mapper, bcrypt, new AdminSessionStore(sessionDirectory));
+        var service = new AuthServiceImpl(mapper, bcrypt, new AdminSessionStore(sessionDirectory), new AdminTotp("", false, sessionDirectory));
         String loggedOut = service.login(credentials).getToken();
         String active = service.login(credentials).getToken();
         assertTrue(service.hasActiveSession(loggedOut));
         assertTrue(service.logout(loggedOut));
 
-        var restarted = new AuthServiceImpl(mapper, bcrypt, new AdminSessionStore(sessionDirectory));
+        var restarted = new AuthServiceImpl(mapper, bcrypt, new AdminSessionStore(sessionDirectory), new AdminTotp("", false, sessionDirectory));
         assertFalse(restarted.hasActiveSession(loggedOut));
         assertFalse(restarted.hasActiveSession(JwtUtil.generateToken(Map.of("username", "editor"))));
         assertTrue(restarted.hasActiveSession(active));

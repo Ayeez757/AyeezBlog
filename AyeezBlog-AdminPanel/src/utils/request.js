@@ -7,21 +7,12 @@ const request = axios.create({
   timeout: 120000
 })
 
-// 请求拦截器 - 添加 token
-request.interceptors.request.use(
-  config => {
-    const token = localStorage.getItem('token')
-    
-    if (token) {
-      config.headers['token'] = `${token}`
-    }
-    return config
-  },
-  error => {
-    console.error('❌ 请求拦截器错误:', error)
-    return Promise.reject(error)
+request.interceptors.request.use(config => {
+  if (!['get', 'head'].includes(config.method)) {
+    config.headers['X-Ayeez-Admin-Request'] = '1'
   }
-)
+  return config
+})
 
 // 响应拦截器 - 统一处理 401 和数据格式
 request.interceptors.response.use(
@@ -38,8 +29,7 @@ request.interceptors.response.use(
     if (error.response?.status === 429) {
       return Promise.reject(new Error(error.response.data?.message || '登录尝试过多，请稍后重试'))
     }
-    if (error.response && error.response.status === 401) {
-      localStorage.removeItem('token')
+    if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
       router.push('/login')
     }
     return Promise.reject(error)

@@ -4,6 +4,8 @@ package cn.ayeez.blogserver.service.ai;
 import cn.ayeez.blogserver.config.ArticleCoverImageProperties;
 
 import cn.ayeez.blogserver.config.QiniuProperties;
+import cn.ayeez.blogserver.service.QiniuImagePublisher;
+import java.io.ByteArrayInputStream;
 
 import cn.ayeez.blogserver.util.VolcengineVisualSigner;
 
@@ -11,15 +13,10 @@ import tools.jackson.databind.JsonNode;
 
 import tools.jackson.databind.ObjectMapper;
 
-import com.qiniu.http.Response;
 
-import com.qiniu.storage.Configuration;
 
-import com.qiniu.storage.UploadManager;
 
-import com.qiniu.util.Auth;
 
-import com.qiniu.util.StringMap;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,9 +37,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestTemplate;
 
 
-import java.time.LocalDate;
 
-import java.time.format.DateTimeFormatter;
 
 import java.util.LinkedHashMap;
 
@@ -50,7 +45,6 @@ import java.util.Map;
 
 import java.util.TreeMap;
 
-import java.util.UUID;
 
 
 /**
@@ -88,6 +82,7 @@ public class ArticleCoverImageService {
     private final ArticleCoverImageProperties coverProperties;
 
     private final QiniuProperties qiniuProperties;
+    private final QiniuImagePublisher imagePublisher;
 
     private final RestTemplate restTemplate;
 
@@ -156,7 +151,7 @@ public class ArticleCoverImageService {
         log.debug("ArticleCoverImage: 已下载图片, bytes={}", imageBytes.length);
 
 
-        String publicUrl = uploadToQiniuPng(imageBytes);
+        String publicUrl = imagePublisher.publish("covers", new ByteArrayInputStream(imageBytes)).url();
 
         log.debug("ArticleCoverImage: 七牛上传完成, publicUrlHost={}", hostOnly(publicUrl));
 
@@ -608,78 +603,49 @@ public class ArticleCoverImageService {
     }
 
 
-    private byte[] downloadImage(String url) {
-
-        byte[] data = restTemplate.getForObject(url, byte[].class);
-
-        if (data == null || data.length == 0) {
-
-            throw new IllegalStateException("下载生成图失败");
-
+    private byte[] downloadImage(String url) throws java.io.IOException {
+        okhttp3.HttpUrl target = okhttp3.HttpUrl.get(url);
+        String host = target.host();
+        if (!target.isHttps() || target.port() != 443 || !target.username().isEmpty() || !target.password().isEmpty()
+                || !isImageHost(host)) {
+            throw new IllegalStateException("生成图下载地址不受信任");
         }
-
-        return data;
-
+        var request = new okhttp3.Request.Builder().url(target).build();
+        try (var response = imageDownloadClient.newCall(request).execute()) {
+            var body = response.body();
+            if (!response.isSuccessful() || body == null || body.contentLength() > QiniuImagePublisher.MAX_BYTES) {
+                throw new IllegalStateException("下载生成图失败或超过大小上限");
+            }
+            byte[] data = body.byteStream().readNBytes(QiniuImagePublisher.MAX_BYTES + 1);
+            if (data.length == 0 || data.length > QiniuImagePublisher.MAX_BYTES) {
+                throw new IllegalStateException("生成图为空或超过大小上限");
+            }
+            return data;
+        }
     }
 
-
-    private String uploadToQiniuPng(byte[] data) throws Exception {
-
-        String datePath = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy/MM/dd"));
-
-        String uuid = UUID.randomUUID().toString().replace("-", "");
-
-        String key = "covers/" + datePath + "/ai-" + uuid + ".png";
-
-
-        Auth auth = Auth.create(qiniuProperties.getAccessKey(), qiniuProperties.getSecretKey());
-
-        long expires = qiniuProperties.getTokenExpires() != null ? qiniuProperties.getTokenExpires() : 3600;
-
-        String token = auth.uploadToken(qiniuProperties.getBucket(), key, expires, new StringMap());
-
-
-        log.debug("ArticleCoverImage: 上传七牛, key={}, dataBytes={}", key, data.length);
-
-        UploadManager uploadManager = new UploadManager(new Configuration());
-
-        Response qnResp = uploadManager.put(data, key, token);
-
-        if (!qnResp.isOK()) {
-
-            log.debug("ArticleCoverImage: 七牛失败 statusCode={}, body={}", qnResp.statusCode, qnResp.bodyString());
-
-            throw new IllegalStateException("七牛上传失败: " + qnResp.bodyString());
-
-        }
-
-
-        String domain = normalizeDomain(qiniuProperties.getDomain());
-
-        return domain + "/" + key;
-
+    private static boolean isImageHost(String host) {
+        return host.endsWith(".volces.com") || host.endsWith(".byteimg.com") || host.endsWith(".volccdn.com");
     }
 
+    // 校验 OkHttp 实际使用的地址，并禁止跳转及系统代理改变目标。
+    private static final okhttp3.OkHttpClient imageDownloadClient = new okhttp3.OkHttpClient.Builder()
+            .proxy(java.net.Proxy.NO_PROXY).followRedirects(false).followSslRedirects(false)
+            .callTimeout(java.time.Duration.ofSeconds(25))
+            .dns(host -> {
+                var addresses = java.util.Arrays.stream(java.net.InetAddress.getAllByName(host))
+                        .filter(ArticleCoverImageService::isPublicAddress).toList();
+                if (addresses.isEmpty()) throw new java.net.UnknownHostException("Untrusted image address");
+                return addresses;
+            }).build();
 
-    private String normalizeDomain(String domain) {
-
-        String d = domain.trim();
-
-        while (d.endsWith("/")) {
-
-            d = d.substring(0, d.length() - 1);
-
-        }
-
-        if (d.startsWith("http://") || d.startsWith("https://")) {
-
-            return d;
-
-        }
-
-        return "https://" + d;
-
+    private static boolean isPublicAddress(java.net.InetAddress address) {
+        if (!(address instanceof java.net.Inet4Address) || address.isAnyLocalAddress() || address.isLoopbackAddress()
+                || address.isSiteLocalAddress() || address.isLinkLocalAddress() || address.isMulticastAddress()) return false;
+        byte[] bytes = address.getAddress();
+        int first = bytes[0] & 255;
+        int second = bytes[1] & 255;
+        return first > 0 && first < 224 && !(first == 100 && second >= 64 && second <= 127)
+                && !(first == 198 && (second == 18 || second == 19));
     }
-
 }
-

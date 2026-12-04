@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -36,9 +37,17 @@ public final class AdminSessionStore {
         }
     }
 
-    public boolean matches(UUID id, String credentials) {
+    public synchronized boolean matches(UUID id, String credentials) {
         try {
-            return Files.readString(file(id)).equals(fingerprint(credentials));
+            Path session = file(id);
+            Instant now = Instant.now();
+            if (Files.getLastModifiedTime(session).toInstant().isBefore(now.minus(Duration.ofMinutes(15)))) {
+                Files.deleteIfExists(session);
+                return false;
+            }
+            if (!Files.readString(session).equals(fingerprint(credentials))) return false;
+            Files.setLastModifiedTime(session, FileTime.from(now));
+            return true;
         } catch (NoSuchFileException e) {
             return false;
         } catch (IOException e) {
@@ -46,7 +55,7 @@ public final class AdminSessionStore {
         }
     }
 
-    public void revoke(UUID id) {
+    public synchronized void revoke(UUID id) {
         try {
             Files.deleteIfExists(file(id));
         } catch (IOException e) {
