@@ -47,6 +47,7 @@ jobs:
               - "deploy/prod/runtime/runtime-config.yml"
 
   deploy-runtime-config:
+    environment: production
     needs: detect-changes
     if: github.event_name == 'push' && needs.detect-changes.outputs.runtime_config == 'true' && needs.detect-changes.outputs.backend != 'true' && needs.detect-changes.outputs.deploy_other != 'true'
     runs-on: ubuntu-latest
@@ -112,6 +113,7 @@ jobs:
             exit 1
 
   deploy-stack:
+    environment: production
     needs: detect-changes
     if: github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.backend == 'true' || needs.detect-changes.outputs.deploy_other == 'true'
     runs-on: ubuntu-latest
@@ -271,6 +273,7 @@ jobs:
             find "$SOURCE_DIR" -depth -delete
 
   deploy-frontend:
+    environment: production
     needs: detect-changes
     if: github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -303,6 +306,7 @@ jobs:
         run: bash .github/scripts/deploy-frontend.sh
 
   deploy-adminpanel:
+    environment: production
     needs: detect-changes
     if: github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.adminpanel == 'true'
     runs-on: ubuntu-latest
