@@ -4,35 +4,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-and-deploy:
-    environment: production
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
-
-      - name: 设置 Node.js 环境
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-          cache-dependency-path: AyeezBlog-AdminPanel/package-lock.json
-
-      - name: 安装依赖
-        working-directory: ./AyeezBlog-AdminPanel
-        run: npm ci
-
-      - name: 构建项目
-        working-directory: ./AyeezBlog-AdminPanel
-        run: npm run build
-
-      - name: 部署到服务器（rsync 至 html/_data/admin）
-        uses: burnett01/rsync-deployments@7.0.1
-        with:
-          switches: -avz --delete
-          path: AyeezBlog-AdminPanel/dist/
-          remote_path: /var/lib/docker/volumes/html/_data/admin/
-          remote_host: ${{ secrets.SERVER_HOST }}
-          remote_user: ${{ secrets.SERVER_USER }}
-          remote_key: ${{ secrets.SERVER_SSH_KEY }}
+  deploy:
+    uses: ./.github/workflows/cicd-deploy.yml
+    with:
+      component: adminpanel
