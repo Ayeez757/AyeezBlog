@@ -64,6 +64,7 @@ services:
     networks:
       blog_edge:
         gw_priority: 1
+        ipv4_address: 172.30.80.3
       blog_db:
         ipv4_address: 172.30.81.3
 
